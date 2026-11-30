@@ -1,0 +1,4 @@
+# Tema fixo: o app não segue o modo escuro do sistema, porque as cores dos gráficos
+# (fundo, texto e paleta de figuras.py) foram escolhidas para fundo claro.
+[theme]
+base = "light"

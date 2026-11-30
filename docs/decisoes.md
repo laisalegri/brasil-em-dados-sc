@@ -2,6 +2,13 @@
 
 Decisões de projeto, da mais recente para a mais antiga. Cada entrada registra o que foi decidido, por quê e o que fica de fora.
 
+## 2026-11-30 — Tema claro fixo no Streamlit
+
+- **Decisão:** o app usa sempre o tema claro (`.streamlit/config.toml`, `[theme] base = "light"`), mesmo com o sistema em modo escuro.
+- **Por quê:** as cores dos gráficos plotly (fundo, texto e paleta de `dashboard/figuras.py`, as mesmas dos notebooks) foram escolhidas para fundo claro. No modo escuro, o Streamlit trocava o texto para claro e título, eixos e anos quase sumiam. Conferido com o Chrome DevTools MCP emulando o modo escuro: o app fica claro e os gráficos legíveis.
+- **Consequência:** a configuração vale quando o app é iniciado da raiz do repositório (`streamlit run dashboards/streamlit/app.py`), que é o comando documentado. Na mesma revisão, a nota de fonte dos gráficos desceu (`RECUO_RODAPE`), porque colava no título do eixo X (ECO3).
+- **Console do navegador:** cada página, exceto a inicial, registra dois 404, em `/<página>/_stcore/health` e `/<página>/_stcore/host-config`. O frontend do Streamlit testa primeiro esses endereços relativos à página e, em seguida, os da raiz (`/_stcore/health` e `/_stcore/host-config`), que respondem 200. É comportamento do próprio Streamlit, sem efeito no app; não exige correção.
+
 ## 2026-11-26 — D38: revisão final
 
 - **Decisão:**

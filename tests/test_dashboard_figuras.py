@@ -46,6 +46,17 @@ def test_barras_tem_titulo_unidade_fonte_e_paleta():
     assert barra.marker.color == PALETA["principal"]
 
 
+def test_rodape_fica_afastado_do_titulo_do_eixo_e_cabe_na_margem():
+    nota = "Linha 2 da nota."
+    fig = figuras.barras_horizontais(["A"], [1.0], titulo="T", rotulo_eixo="Eixo", fonte=FONTE,
+                                     formatar=t.formatar_reais, nota=nota)
+    rodape = next(a for a in fig.layout.annotations if a.text.startswith("Fonte: "))
+    linhas = rodape.text.count("<br>") + 1
+    assert rodape.yshift == -figuras.RECUO_RODAPE
+    assert figuras.RECUO_RODAPE >= 60  # com -45 colava no título do eixo X (ECO3)
+    assert fig.layout.margin.b >= figuras.RECUO_RODAPE + 14 * linhas
+
+
 def test_nota_entra_no_rodape():
     fig = figuras.colunas_anuais([2010], [1.0], titulo="x", rotulo_eixo="y", fonte=FONTE,
                                  formatar=str, nota="10 maiores")

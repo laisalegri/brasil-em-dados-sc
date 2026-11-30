@@ -63,6 +63,11 @@ def _eixo_valores(fig: go.Figure, eixo: str, valores: Sequence[float | None], ti
               zerolinecolor=PALETA["neutra"], range=[vals[0], vals[-1]] if not incluir_zero and len(vals) > 1 else None)
 
 
+# Distância (px) entre a base da área do gráfico e a nota de fonte: abaixo dos rótulos e do
+# título do eixo X, com folga para não colar no título.
+RECUO_RODAPE = 62
+
+
 def _finalizar(fig: go.Figure, titulo: str, fonte: str, nota: str | None,
                altura: int = ALTURA) -> go.Figure:
     """Título, rodapé de fonte, paleta e separadores pt-BR (',' decimal, '.' milhar)."""
@@ -71,14 +76,14 @@ def _finalizar(fig: go.Figure, titulo: str, fonte: str, nota: str | None,
     fig.update_layout(
         title={"text": titulo, "x": 0, "xanchor": "left", "font": {"size": 16}},
         height=altura + 18 * linhas,
-        margin={"l": 10, "r": 20, "t": 70, "b": 60 + 18 * linhas},
+        margin={"l": 10, "r": 20, "t": 70, "b": RECUO_RODAPE + 15 + 18 * linhas},
         paper_bgcolor=PALETA["fundo"], plot_bgcolor=PALETA["fundo"],
         font={"color": PALETA["texto"]},
         separators=",.",
         legend={"orientation": "h", "yanchor": "bottom", "y": 1.0, "x": 0, "title_text": ""},
     )
     fig.add_annotation(text=rodape, xref="paper", yref="paper", x=0, y=0, xanchor="left",
-                       yanchor="top", yshift=-45, showarrow=False, align="left",
+                       yanchor="top", yshift=-RECUO_RODAPE, showarrow=False, align="left",
                        font={"size": 11, "color": PALETA["texto_secundario"]})
     return fig
 
