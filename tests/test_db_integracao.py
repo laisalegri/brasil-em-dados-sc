@@ -7,6 +7,7 @@ transações desfeitas. Para rodar só estes: `pytest -m integracao`; para pular
 import pytest
 from sqlalchemy import text
 
+from brasil_em_dados import db
 from tests.apoio_banco import BLOQUEIOS_READONLY, sqlstate_em_transacao_desfeita
 
 pytestmark = pytest.mark.integracao
@@ -14,16 +15,29 @@ pytestmark = pytest.mark.integracao
 TABELA_TESTE = "teste_permissao_readonly"
 
 
-def test_bed_app_conecta_no_banco_do_projeto(engine_app):
+def _banco_configurado() -> str:
+    """O banco de PG_DATABASE (.env ou processo): o projeto pode rodar num banco de outro nome."""
+    return db.ler_ambiente()["PG_DATABASE"]
+
+
+# Usuário, banco e dono do banco. O dono bed_app é o que o 00_banco_e_usuarios.sql cria
+# (OWNER bed_app) e distingue o banco do projeto de outro banco qualquer, como o postgres.
+CONSULTA_CONEXAO = """
+    SELECT current_user, current_database(), pg_get_userbyid(datdba)
+    FROM pg_database WHERE datname = current_database()
+"""
+
+
+def test_bed_app_conecta_no_banco_configurado_e_criado_pelo_00(engine_app):
     with engine_app.connect() as conn:
-        usuario, banco = conn.execute(text("SELECT current_user, current_database()")).one()
-    assert (usuario, banco) == ("bed_app", "brasil_em_dados")
+        usuario, banco, dono = conn.execute(text(CONSULTA_CONEXAO)).one()
+    assert (usuario, banco, dono) == ("bed_app", _banco_configurado(), "bed_app")
 
 
-def test_bed_readonly_conecta_no_banco_do_projeto(engine_readonly):
+def test_bed_readonly_conecta_no_banco_configurado_e_criado_pelo_00(engine_readonly):
     with engine_readonly.connect() as conn:
-        usuario, banco = conn.execute(text("SELECT current_user, current_database()")).one()
-    assert (usuario, banco) == ("bed_readonly", "brasil_em_dados")
+        usuario, banco, dono = conn.execute(text(CONSULTA_CONEXAO)).one()
+    assert (usuario, banco, dono) == ("bed_readonly", _banco_configurado(), "bed_app")
 
 
 def test_bed_readonly_tem_transacao_somente_leitura_por_padrao(engine_readonly):

@@ -55,7 +55,7 @@ O relatório Power BI tem seis páginas, sem a Comparação, que fica só no Str
 
 ## Critérios de sucesso (checklist do D39)
 
-Situação conferida em 26/11/2026, na auditoria do D38. `[x]` = atendido, com a evidência; `[ ]` = pendente, com o que falta.
+Situação conferida em 26/11/2026, na auditoria do D38, e atualizada em 30/11/2026, no D39 (critérios 5, 11, 12 e 13). `[x]` = atendido, com a evidência; `[ ]` = pendente, com o que falta.
 
 **Dados e pipeline**
 
@@ -63,7 +63,7 @@ Situação conferida em 26/11/2026, na auditoria do D38. `[x]` = atendido, com a
 - [x] Cada valor da tabela fato ligado à sua série de origem (`dim_serie`: fonte, tabela/variável ou pesquisa/indicador, unidade), ao tipo de medida (pela `dim_indicador`) e à data de coleta. Evidência: FK composta (`cod_serie`, `codigo_indicador`) e `data_coleta` `NOT NULL` em `sql/ddl/03_fato_e_controle.sql`; `tipo_medida` `NOT NULL` na `dim_indicador` (D18/D19); testes T4 e T13.
 - [x] Nenhuma duplicidade na chave (município, indicador, ano). Evidência: chave primária em `sql/ddl/03_fato_e_controle.sql`; teste T3.
 - [x] Nenhum dado ausente preenchido com zero; cobertura por indicador e ano documentada. Evidência: `CHECK (valor IS NOT NULL OR sinal_origem IS NOT NULL)`; testes T5 e T6 (os 14 `NULL` são de 4212650 e 4220000 antes de 2013, D21); `docs/dicionario_dados.md`, seção 5; coluna `status` de `gold.grade_indicador_municipio_ano`.
-- [ ] Pipeline roda do zero (RAW → GOLD) com um comando documentado no README. Parcial: `python -m brasil_em_dados.verificacao --coleta --carga --gold` roda coleta, carga, GOLD e pytest num comando, mas pressupõe banco, usuários e DDL criados (passos 2 a 4 do README). Execução do zero no D39.
+- [x] Pipeline roda do zero (RAW → GOLD) com um comando documentado no README. Evidência: `python -m brasil_em_dados.pipeline` (DDL, coleta, carga e GOLD; para na primeira falha), com testes em `tests/test_pipeline.py`; execução num clone limpo do GitHub, com `.venv` novo e banco vazio, em 17,0 s, com R01–R15 e a tabela fato idênticos aos do banco principal (`docs/pipeline_do_zero.md`). O banco e os usuários continuam sendo criados antes, como postgres (`sql/ddl/00_banco_e_usuarios.sql`, passos 2 e 3 do README).
 - [x] Reexecutar o pipeline não sobrescreve o RAW nem duplica dados. Evidência: gravação com `os.link` (D11) e testes em `tests/test_raw.py` e `tests/test_falhas_coleta.py`; upsert idempotente, com `test_segunda_carga_nao_muda_nada` em `tests/test_carga_integracao.py` e `tests/test_fato_integracao.py`; segunda carga real sem alterações (D20, D21).
 
 **Qualidade**
@@ -75,12 +75,12 @@ Situação conferida em 26/11/2026, na auditoria do D38. `[x]` = atendido, com a
 
 - [x] Power BI e Streamlit mostram os mesmos números para uma amostra de municípios e anos. Evidência: `docs/validacao_dashboards.md` (R01–R15, 44 componentes iguais em SQL, Streamlit e Power BI em 26/11/2026; D37).
 - [x] Subagents versionados em `.claude/agents/` e usados nas fases de fontes, testes, qualidade e documentação. Evidência: seis subagents versionados; pesquisador-de-fontes (D05–D10), escritor-de-testes (D16), revisor-de-qualidade-de-dados (D22, D26) e documentador (D27), conforme `docs/cronograma.md`.
-- [ ] Agente de verificação (Agent SDK) roda pipeline, testes e checagens de qualidade e gera relatório. Parcial: implementado (`python -m brasil_em_dados.verificacao`, D29; checagem R01–R15, D37) e testado (`tests/test_verificacao_*.py`); as execuções reais até 26/11 rodaram só o pytest. Execução com `--coleta --carga --gold` no D39.
+- [x] Agente de verificação (Agent SDK) roda pipeline, testes e checagens de qualidade e gera relatório. Evidência: `python -m brasil_em_dados.verificacao --coleta --carga --gold` no clone limpo, em 30/11/2026: coleta, carga, GOLD e pytest (1070 testes) ok, análise do agente sem ERRO nem ALERTA e R01–R15 conferindo entre SQL e Streamlit (`docs/pipeline_do_zero.md`; relatório local em `reports/`, não versionado).
 
 **Portfólio**
 
-- [ ] README com objetivo, arquitetura, como rodar, fontes, limitações e prints. Faltam os prints.
-- [ ] Repositório público no GitHub, sem credenciais versionadas. Sem credenciais: `.env` fora do histórico, `.env.example` sem senhas, PBIP sem usuário nem senha (D35). Visibilidade pública a confirmar no D39.
+- [x] README com objetivo, arquitetura, como rodar, fontes, limitações e prints. Evidência: `README.md` com abertura e achados, diagrama da arquitetura em Mermaid, prints do Streamlit e do Power BI (`docs/img/`), como rodar com o comando único, fonte dos dados (IBGE), limitações, decisões e licença MIT (`LICENSE`).
+- [x] Repositório público no GitHub, sem credenciais versionadas. Evidência: o repositório foi público durante todo o desenvolvimento; as varreduras do D38 e do D39 confirmaram `.env` fora do histórico, `.env.example` sem senhas e PBIP sem usuário nem senha (D35, D39).
 
 ## Regras metodológicas
 

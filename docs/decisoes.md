@@ -2,6 +2,18 @@
 
 Decisões de projeto, da mais recente para a mais antiga. Cada entrada registra o que foi decidido, por quê e o que fica de fora.
 
+## 2026-11-30 — D39: pipeline do zero e fechamento do MVP
+
+- **Decisão:**
+  - **Comando único:** o pipeline completo roda com `python -m brasil_em_dados.pipeline` (DDL, coleta, carga na SILVER e GOLD). Ele reaproveita a linha de comando de cada etapa, para na primeira falha e termina com o tempo de cada etapa. A criação do banco e dos usuários continua fora dele, como postgres (`sql/ddl/00_banco_e_usuarios.sql`), porque o pipeline roda como `bed_app`.
+  - **Pipeline do zero:** a execução num clone limpo do GitHub, com `.venv` novo e banco vazio, fecha os critérios 5 e 11 do escopo. Resultado em `docs/pipeline_do_zero.md`.
+  - **Repositório público:** o repositório no GitHub foi público durante todo o desenvolvimento, não só a partir do fechamento do MVP. As varreduras do D38 (histórico inteiro até `edf6d2c`) e do D39 (commits seguintes e mudanças do commit de fechamento) confirmaram que nenhuma credencial foi versionada: o `.env` nunca entrou no histórico, o `.env.example` não tem senhas e o PBIP não guarda usuário nem senha (D35). Isso fecha o critério 13.
+- **Por quê:** o escopo pedia um comando documentado para rodar do zero, e as etapas separadas exigiam quatro comandos na ordem certa. Ter sido público desde o início torna a ausência de credenciais no histórico uma exigência de todo o projeto, não só do fechamento.
+- **Consequência:**
+  - O teste de conexão deixou de exigir o nome `brasil_em_dados`: confere o `PG_DATABASE` configurado e que o dono do banco é `bed_app`.
+  - A partir do D39, os commits deste repositório usam o e-mail `noreply` do GitHub (`git config` local). Os commits anteriores continuam com o e-mail usado até então, sem reescrever o histórico.
+  - O nome fixo do banco no `00` fica como pendência para o D41/D42 (`docs/cronograma.md`).
+
 ## 2026-11-30 — Tema claro fixo no Streamlit
 
 - **Decisão:** o app usa sempre o tema claro (`.streamlit/config.toml`, `[theme] base = "light"`), mesmo com o sistema em modo escuro.
