@@ -139,7 +139,7 @@ python -m brasil_em_dados.db.aplicar_gold   # recria as views de sql/gold/ numa 
 streamlit run dashboards/streamlit/app.py
 ```
 
-Abre o app no navegador (por padrão, em http://localhost:8501). O app lê só as views da GOLD, como `bed_readonly`, e segue a especificação de [docs/dashboards.md](docs/dashboards.md). Os filtros de região, município e ano ficam na barra lateral. Os dados ficam em cache: depois de uma nova carga, use "Clear cache" no menu do app ou reinicie o comando. Se o banco não estiver no ar, o app mostra uma mensagem de erro, sem detalhes da conexão.
+Abre o app no navegador (por padrão, em http://localhost:8501). O app lê só as views da GOLD, como `bed_readonly`, e segue a especificação de [docs/dashboards.md](docs/dashboards.md). Os filtros de região, município e ano ficam na barra lateral. Os dados ficam em cache: depois de uma nova carga, use "Clear cache" no menu do app ou reinicie o comando. Se o banco não estiver no ar, o app mostra uma mensagem de erro, sem detalhes da conexão. O `.streamlit/config.toml` fixa o tema claro, para os gráficos continuarem legíveis com o sistema em modo escuro, e desliga o envio de estatísticas de uso ao Streamlit (`gatherUsageStats = false`); ele só vale com o comando rodado da raiz do repositório.
 
 **9. Power BI**
 

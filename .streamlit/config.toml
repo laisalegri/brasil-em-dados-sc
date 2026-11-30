@@ -2,3 +2,7 @@
 # (fundo, texto e paleta de figuras.py) foram escolhidas para fundo claro.
 [theme]
 base = "light"
+
+# Sem envio de estatísticas de uso ao Streamlit: o app roda local e não chama serviços externos.
+[browser]
+gatherUsageStats = false
