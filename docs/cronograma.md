@@ -47,7 +47,7 @@ Fonte do plano: quadro do Trello. O CSV exportado do quadro, usado para gerar a 
 | ✅ | **D37** Validar consistência entre dashboards | Dashboards | 23/12/26 | 26/11/26 | Comparar amostras e totais entre SQL, Power BI e Streamlit; incluir a checagem no agente de verificação. |
 | ✅ | **D38** Revisão final com subagents | Integração e entrega | 24/12/26 | 26/11/26 | Rodar revisor-de-codigo e documentador no repositório inteiro; aplicar correções. |
 | ✅ | **D39** Pipeline do zero, README e portfólio | Integração e entrega | 26/12/26 | 30/11/26 | Executar pipeline do zero com o agente de verificação, rodar testes, revisar README e publicar no GitHub. |
-| ⬜ | **D40** Publicar Streamlit (extensão) | Extensão | 28/12/26 | — | Exportar GOLD para Parquet/DuckDB e publicar no Streamlit Community Cloud, sem agente. |
+| ✅ | **D40** Publicar Streamlit (extensão) | Extensão | 28/12/26 | 30/11/26 | Exportar GOLD para Parquet/DuckDB e publicar no Streamlit Community Cloud, sem agente. |
 | ⬜ | **D41** Reserva | Reserva | 29/12/26 | — | Dia livre para absorver atrasos. |
 | ⬜ | **D42** Reserva | Reserva | 30/12/26 | — | Dia livre para absorver atrasos. |
 
@@ -86,7 +86,8 @@ As datas realizadas foram reconstruídas em 20/11/2026 a partir do `git log` e d
 | Cartões D31–D33 | 3 cartões em 3 dias (16 a 18/12) | 3 concluídos em 23/11 |
 | Cartões D34 a D38 | 5 cartões (19, 21, 22, 23 e 24/12) | Concluídos em 24/11 (D34) e 26/11 (D35 a D38) |
 | Cartão D39 | 26/12 | Concluído em 30/11 |
-| Cartões pendentes | — | 3 (D40 a D42) |
+| Cartão D40 (extensão) | 28/12 | Concluído em 30/11: app publicado em https://brasil-em-dados-sc.streamlit.app/ |
+| Cartões pendentes | — | 2 (D41 e D42, reserva) |
 | Fechamento do MVP | D39, em 26/12 | Concluído em 30/11: os 13 critérios de sucesso do escopo atendidos |
 
 Os dias de trabalho realizados contam só os dias com commit; um dia de trabalho sem commit não aparece no git. Cada cartão previa 3 horas.
@@ -154,6 +155,7 @@ Os dias de trabalho realizados contam só os dias com commit; um dia de trabalho
 | D37 | `docs/validacao_dashboards.md`: R01–R15 iguais em SQL, Streamlit e Power BI (44 componentes, comparados pelo valor); consultas em `sql/referencias/`; checagem SQL × Streamlit no agente de verificação (`referencias_dashboards`) e em `python -m brasil_em_dados.verificacao.referencias`; decisão D37 | `6766243` |
 | D38 | Revisão final: revisor-de-codigo (nenhum bloqueante; importantes corrigidos: verificador do PBIR sem falso OK, trava no `gerar_pbir.py`, teste de igualdade dos avisos e do Sobre entre Streamlit e Power BI, testes dos scripts e das figuras e títulos sem teste), documentador (metodologia, limitações, dicionário, escopo com os critérios de sucesso marcados, CLAUDE.md, dashboards.md), varredura do histórico do git sem credenciais, agente de verificação e revisor de qualidade sem ERRO; `lock_timeout` no teste da GOLD; versões das dependências diretas fixadas; pendências para o D41/D42 | `edf6d2c` |
 | D39 | Comando único `python -m brasil_em_dados.pipeline` (DDL, coleta, carga e GOLD; para na primeira falha) com testes; pipeline do zero num clone limpo do GitHub (17,0 s; pytest com 1070 testes; agente com `--coleta --carga --gold` sem ERRO; R01–R15 e fato idênticos ao banco principal) em `docs/pipeline_do_zero.md`; teste de conexão com o banco configurado e o dono `bed_app`; tema claro e estatísticas de uso desligadas no Streamlit; prints do Streamlit, do Power BI e da EDA; README de portfólio; LICENSE MIT; repositório público desde o início, sem credenciais versionadas; critérios 5, 11, 12 e 13 do escopo; decisão D39 | `c383239`, `051eef5`, `b65a0a7` |
+| D40 | App Streamlit publicado no Community Cloud (https://brasil-em-dados-sc.streamlit.app/): `python -m brasil_em_dados.exportar_gold` (7 views da GOLD em Parquet, `DECIMAL` exato, arquivos determinísticos, `metadados.json`), `FonteParquet` com DuckDB rodando os mesmos `sql/analise/`, `BED_FONTE` (`postgres` ou `parquet`, sem banco nem `.env` no modo Parquet), data da exportação no rodapé e na página Sobre, mensagem de erro para visitantes no modo Parquet, `dashboards/streamlit/requirements.txt`, testes nas duas fontes (cada consulta, R01–R15 e telas), teste num `.venv` novo, conferência do app publicado e decisão D40 | `488eda1`, `55bf7f3` (o hash do commit que fecha o D40 entra no seguinte) |
 
 Commit fora de cartão: `12d0db4` (12/11/2026), um ajuste do texto do cronograma (fonte do quadro e datas previstas).
 

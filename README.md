@@ -1,5 +1,7 @@
 # Brasil em Dados — Santa Catarina
 
+**App publicado:** [brasil-em-dados-sc.streamlit.app](https://brasil-em-dados-sc.streamlit.app/). A versão na nuvem lê uma exportação da camada GOLD em Parquet, feita em 30/11/2026 com os dados coletados do IBGE em 14/11/2026; a data aparece no rodapé do app (decisão D40).
+
 ## Sobre o projeto
 
 Criei este projeto para colocar em prática, de ponta a ponta, o que estou estudando nos cursos: **IA para Quem Programa de Verdade** do Curso.dev (Filipe Deschamps) e **Carreira Tech - Trilha Análise de Dados** do Programa SCTEC (programa do Governo de Santa Catarina, realizado por meio da SCTI, em parceria com o SENAI/SC). 
@@ -36,7 +38,7 @@ O pipeline roda num comando, de ponta a ponta, e os dois dashboards mostram os m
 | Validação R01–R15 entre SQL, Streamlit e Power BI | Pronto |
 | Agente de verificação com o Claude Agent SDK | Pronto |
 | Pipeline completo num comando (`python -m brasil_em_dados.pipeline`) | Pronto |
-| Streamlit publicado | Extensão planejada (D40) |
+| Streamlit publicado no Community Cloud, lendo a GOLD exportada em Parquet | Pronto ([app](https://brasil-em-dados-sc.streamlit.app/), extensão D40) |
 | Composição setorial do PIB, deflação do PIB, outros estados e temas | Fora do MVP ([docs/escopo_mvp.md](docs/escopo_mvp.md#fora-de-escopo)) |
 
 ## Arquitetura
@@ -125,12 +127,12 @@ Os dois dashboards seguem a mesma especificação ([docs/dashboards.md](docs/das
 
 | Pasta | Conteúdo |
 | --- | --- |
-| `src/brasil_em_dados/` | Pacote Python: `extract` (coleta), `transform` (interpretação e conversão, sem I/O), `load` (carga), `db` (conexões e aplicadores de DDL e da GOLD), `pipeline.py` (comando único), `analise` (EDA), `dashboard` (app Streamlit), `verificacao` (agente de verificação e checagem R01–R15) |
+| `src/brasil_em_dados/` | Pacote Python: `extract` (coleta), `transform` (interpretação e conversão, sem I/O), `load` (carga), `db` (conexões e aplicadores de DDL e da GOLD), `pipeline.py` (comando único), `exportar_gold.py` e `fonte_parquet.py` (GOLD em Parquet para o app publicado), `analise` (EDA), `dashboard` (app Streamlit), `verificacao` (agente de verificação e checagem R01–R15) |
 | `sql/ddl/`, `sql/gold/` | Banco, usuários, schemas e tabelas da SILVER; views da GOLD |
 | `sql/analise/`, `sql/referencias/`, `sql/verificacao/` | Consultas da EDA e do app, R01–R15 e catálogo fechado do agente; todas só leem |
 | `tests/` | Testes automatizados (pytest) |
 | `notebooks/` | EDA: população, PIB e conclusões, versionados com as saídas |
-| `dashboards/` | `streamlit/` (app e páginas) e `powerbi/` (PBIP, com modelo em TMDL e relatório em PBIR) |
+| `dashboards/` | `streamlit/` (app, páginas, `requirements.txt` da nuvem e `dados/`, a GOLD exportada em Parquet) e `powerbi/` (PBIP, com modelo em TMDL e relatório em PBIR) |
 | `scripts/` | Estudos fora do pipeline e `powerbi/` (gerador e verificador do PBIR) |
 | `.claude/agents/`, `.mcp.json` | Subagents do Claude Code e configuração do Power BI Modeling MCP (versão `1.0.1`, D35) |
 | `docs/` | Escopo, decisões, dicionário de dados, padrão de coleta, metodologia, limitações, dashboards e fontes |
@@ -211,13 +213,42 @@ Os três notebooks de `notebooks/` leem só a GOLD, como `bed_readonly`, e estã
 streamlit run dashboards/streamlit/app.py
 ```
 
-Abre o app no navegador (por padrão, em http://localhost:8501). O app lê só as views da GOLD, como `bed_readonly`. Os filtros de região, município e ano ficam na barra lateral. Os dados ficam em cache: depois de uma nova carga, use "Clear cache" no menu do app ou reinicie o comando. Se o banco não estiver no ar, o app mostra uma mensagem de erro, sem detalhes da conexão. O `.streamlit/config.toml` fixa o tema claro, para os gráficos continuarem legíveis com o sistema em modo escuro, e desliga o envio de estatísticas de uso ao Streamlit (`gatherUsageStats = false`); ele só vale com o comando rodado da raiz do repositório.
+Abre o app no navegador (por padrão, em http://localhost:8501). O app lê só as views da GOLD, como `bed_readonly`; para lê-las da exportação em Parquet, sem banco, veja o passo 10. Os filtros de região, município e ano ficam na barra lateral. Os dados ficam em cache: depois de uma nova carga, use "Clear cache" no menu do app ou reinicie o comando. Se o banco não estiver no ar, o app mostra uma mensagem de erro, sem detalhes da conexão. O `.streamlit/config.toml` fixa o tema claro, para os gráficos continuarem legíveis com o sistema em modo escuro, e desliga o envio de estatísticas de uso ao Streamlit (`gatherUsageStats = false`); ele só vale com o comando rodado da raiz do repositório.
 
 **9. Power BI**
 
 Abra `dashboards/powerbi/BrasilEmDadosSC.pbip` no Power BI Desktop, com a conexão ao PostgreSQL como `bed_readonly` (as credenciais ficam no Desktop, não no projeto). O PBIP salvo no Desktop é a versão de referência; no uso normal, basta abri-lo.
 
 Regenerar as páginas apaga os ajustes manuais. Só faça isso depois de passá-los para o gerador (decisão D35). Nesse caso, com o Desktop fechado, rode, nesta ordem, `ajustar_medidas_tmdl.py`, `gerar_pbir.py` (exige `--sobrescrever` e recusa se a pasta do Report tiver mudanças não commitadas), `baixar_schemas.py` (uma vez) e `verificar_pbir.py`, todos em `scripts/powerbi/`. O uso de cada um está no início do arquivo. O `verificar_pbir.py` também serve sozinho, depois de salvar no Desktop: diz "OK com avisos" quando alguma versão de schema ainda não foi publicada pela Microsoft.
+
+**10. App publicado (Streamlit Community Cloud)**
+
+O app publicado não tem banco: lê a GOLD exportada em Parquet em `dashboards/streamlit/dados/`, que é versionada (decisão D40). Para atualizar os dados do app depois de uma nova carga, faça o commit do código, rode o exportador com a árvore limpa e faça o commit só da pasta de dados:
+
+```powershell
+python -m brasil_em_dados.exportar_gold
+```
+
+Para rodar o app localmente no modo Parquet, sem o PostgreSQL:
+
+```powershell
+$env:BED_FONTE = "parquet"; streamlit run dashboards/streamlit/app.py
+```
+
+No modo Parquet, se os arquivos não puderem ser lidos, o app mostra só "Não foi possível carregar os dados do app. Tente novamente mais tarde.", porque quem vê o app publicado é visitante. O motivo da falha fica no log.
+
+Para publicar uma cópia do app em [share.streamlit.io](https://share.streamlit.io/):
+
+1. Entre com a conta do GitHub e escolha **Create app** e depois **Deploy a public app from GitHub**.
+2. Informe o repositório, a branch `main` e o arquivo principal `dashboards/streamlit/app.py`.
+3. Em **Advanced settings**, escolha Python 3.12.
+4. **Não esqueça este passo:** em **Advanced settings › Secrets**, cole a linha abaixo. Sem ela, o app sobe no modo PostgreSQL e mostra a mensagem de erro do uso local, como aconteceu no primeiro deploy. Não é credencial, e nada mais entra nos secrets.
+
+   ```toml
+   BED_FONTE = "parquet"
+   ```
+
+5. Clique em **Deploy**. O Community Cloud usa o `dashboards/streamlit/requirements.txt` e o `.streamlit/config.toml` da raiz. Cada push na `main` atualiza o app.
 
 ## Agente de verificação
 
@@ -291,7 +322,7 @@ Os dados são do IBGE, obtidos pelas APIs públicas:
 
 URLs completas, unidades e cobertura: [docs/dicionario_dados.md](docs/dicionario_dados.md) e [docs/fontes/](docs/fontes/).
 
-O repositório não redistribui os dados brutos: a pasta `data/` não é versionada (decisão D02), e o pipeline coleta os dados direto das APIs.
+O repositório não redistribui os dados brutos: a pasta `data/` não é versionada (decisão D02), e o pipeline coleta os dados direto das APIs. A exceção é a GOLD exportada em Parquet para o app publicado, em `dashboards/streamlit/dados/` (decisão D40).
 
 O código está sob a licença MIT ([LICENSE](LICENSE)), © 2026 Laís Alegri.
 

@@ -138,7 +138,7 @@ def test_modo_parquet_le_os_arquivos_sem_tocar_no_banco(modo_parquet):
     from brasil_em_dados.analise import consultas
 
     municipios = dados.ler(consultas.municipios)
-    assert len(municipios) == 295 and "dashboards/streamlit/dados" in dados.MENSAGEM_ERRO_PARQUET
+    assert len(municipios) == 295
 
 
 def test_falha_nos_parquet_vira_erro_dados_proprio(modo_parquet, monkeypatch):
@@ -155,3 +155,27 @@ def test_nota_da_exportacao_so_no_modo_parquet(monkeypatch, modo_parquet):
     assert dados.nota_exportacao().startswith("Dados exportados em ")
     monkeypatch.setenv(dados.VARIAVEL_FONTE, dados.POSTGRES)
     assert dados.nota_exportacao() == ""
+
+
+def test_mensagem_do_modo_parquet_e_para_visitantes():
+    """App publicado: sem banco, .env, README nem caminhos; só o pedido para tentar depois."""
+    assert dados.MENSAGEM_ERRO_PARQUET == ("Não foi possível carregar os dados do app. Tente "
+                                           "novamente mais tarde.")
+    for termo in ("PostgreSQL", ".env", "README", "banco", "exportar_gold", "dashboards/"):
+        assert termo not in dados.MENSAGEM_ERRO_PARQUET
+
+
+def test_mensagem_do_modo_postgres_mantem_as_instrucoes_de_uso_local():
+    for termo in ("PostgreSQL", ".env", "README"):
+        assert termo in dados.MENSAGEM_ERRO
+
+
+def test_falha_nos_parquet_registra_o_motivo_sem_ir_para_a_tela(modo_parquet, monkeypatch, caplog):
+    def falhar():
+        raise ErroFonteParquet("Arquivo ilegível: variacao_anual.parquet")
+
+    monkeypatch.setattr(dados, "_fonte_parquet", falhar)
+    with caplog.at_level(logging.WARNING), pytest.raises(dados.ErroDados) as erro:
+        dados.ler(lambda fonte: None)
+    assert "variacao_anual.parquet" in caplog.text  # o motivo fica no log
+    assert "variacao_anual" not in str(erro.value)  # e não na tela

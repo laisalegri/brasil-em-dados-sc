@@ -241,6 +241,9 @@ def test_modo_parquet_sem_os_arquivos_mostra_mensagem_propria(modo_parquet, monk
     app = AppTest.from_file(str(APP), default_timeout=TIMEOUT_S).run()
     assert not app.exception
     assert [e.value for e in app.error] == [dados.MENSAGEM_ERRO_PARQUET]
+    texto = _texto_da_tela(app)  # mensagem para visitantes: nada de instrução técnica
+    for termo in ("PostgreSQL", ".env", "README", "parquet", str(tmp_path)):
+        assert termo not in texto
 
 
 def test_modo_postgres_nao_mostra_nota_de_exportacao(monkeypatch):

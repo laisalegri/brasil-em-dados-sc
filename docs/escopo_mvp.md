@@ -50,7 +50,7 @@ O relatório Power BI tem seis páginas, sem a Comparação, que fica só no Str
 - Educação, saúde, emprego e outros temas (extensão).
 - Recompor séries de municípios criados no período com dados do município de origem.
 - Airflow, Spark, Docker, nuvem e agendamento automático.
-- Deploy público. Publicar o Streamlit (sem agente) é a primeira extensão.
+- Deploy público. Publicar o Streamlit (sem agente) é a primeira extensão. *(Feito no D40, fora do MVP: https://brasil-em-dados-sc.streamlit.app/, decisão D40 em [decisoes.md](decisoes.md).)*
 - Agente de perguntas de negócio para usuários finais (extensão).
 
 ## Critérios de sucesso (checklist do D39)

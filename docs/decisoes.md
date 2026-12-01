@@ -2,6 +2,23 @@
 
 Decisões de projeto, da mais recente para a mais antiga. Cada entrada registra o que foi decidido, por quê e o que fica de fora.
 
+## 2026-11-30 — D40: app Streamlit publicado no Community Cloud
+
+- **Decisão:**
+  - **Publicação:** o app Streamlit está publicado em https://brasil-em-dados-sc.streamlit.app/, no Streamlit Community Cloud, a partir da branch `main`, com o arquivo `dashboards/streamlit/app.py` e Python 3.12. O agente de verificação não é publicado.
+  - **Exportação da GOLD:** a nuvem não tem PostgreSQL. `python -m brasil_em_dados.exportar_gold` lê as 7 views da GOLD que o app usa, como `bed_readonly` e numa transação READ ONLY, e grava um Parquet por view e um `metadados.json` em `dashboards/streamlit/dados/`. O `metadados.json` registra a data da exportação, o commit do código, se havia mudanças locais e a data da última coleta. Os tipos vêm do `information_schema`: `numeric(18,2)` continua `DECIMAL(18,2)`, sem passar por float, e um valor que não caiba no tipo do Parquet interrompe a exportação. A mesma GOLD gera os mesmos bytes, então o Git só registra mudança quando os dados mudam.
+  - **DuckDB:** no modo Parquet, um DuckDB em memória cria o schema `gold` com uma view sobre cada arquivo e roda os mesmos arquivos de `sql/analise/`. Só a marcação dos parâmetros muda (`:nome` vira `$nome`). Os resultados são alinhados aos do PostgreSQL: tipos como o pandas os lê e ordem de texto pela collation `pt`, com `nocase.noaccent` como alternativa sem o ICU. `duckdb==2.0.1` é a única dependência nova.
+  - **`BED_FONTE`:** o app escolhe a fonte pela variável de ambiente ou pelo secret `BED_FONTE`, com `postgres` (padrão, uso local) ou `parquet` (app publicado). No modo Parquet, o app não cria engine, não lê o `.env` e não tenta conectar ao banco. A nuvem não tem nenhuma credencial, e `BED_FONTE` não é credencial.
+  - **Exceção à D02:** os Parquet e o `metadados.json` de `dashboards/streamlit/dados/` são versionados, cerca de 364 KiB. A D02 continua valendo para `data/raw/` e `data/processed/`. A exceção cobre só a GOLD derivada, que o Community Cloud precisa ler do repositório.
+  - **Mensagens de erro por modo:** no modo Parquet, quem vê o app é visitante; a falha de leitura mostra "Não foi possível carregar os dados do app. Tente novamente mais tarde." As instruções técnicas (PostgreSQL, `.env`, README) ficam só no modo PostgreSQL. Nos dois modos, o log registra o motivo sem detalhes de conexão.
+  - **Rastro dos dados publicados:** o app mostra "Dados exportados em <data>" no rodapé e, na página Sobre os dados, o commit e a data da última coleta. A exportação publicada é feita com a árvore limpa, depois do commit do código, e vai num commit próprio. A primeira exportação veio do commit `488eda1`, sem mudanças locais, e foi commitada em `55bf7f3`.
+- **Por quê:** publicar o app sem expor o banco nem credenciais, com os mesmos números do uso local. Ler os mesmos SQL nas duas fontes evita uma segunda implementação das consultas.
+- **Consequência:**
+  - **Testes nas duas fontes:** cada consulta do app devolve o mesmo DataFrame no PostgreSQL e no Parquet. R01–R15 (44 componentes) dos Parquet publicados batem com o SQL, e um Parquet desatualizado faz esse teste falhar. Os testes de tela rodam nos dois modos, e no modo Parquet o uso do banco ou do `.env` faz o teste falhar. O app foi testado num `.venv` novo, só com `dashboards/streamlit/requirements.txt` e sem o `.env`, e o app publicado foi conferido no navegador (R01, R03, R08, R12 e o rodapé).
+  - **Dependências da nuvem:** o Community Cloud usa o `requirements.txt` da pasta do app, que tem as mesmas versões fixadas do requirements da raiz. O matplotlib entra porque as páginas usam a paleta de `analise.graficos`. Lá o pacote não é instalado, e o `app.py` põe `src/` no `sys.path`.
+  - **Dados novos:** o app publicado só muda com uma nova exportação commitada. Depois de uma carga, rode o exportador e faça o commit da pasta de dados; o push atualiza o app.
+- **Secret no primeiro deploy:** no primeiro deploy, o secret `BED_FONTE = "parquet"` não foi configurado. O app subiu no modo PostgreSQL e mostrou a mensagem de erro do uso local. Depois de configurar o secret, o app funcionou. Esse passo aparece destacado nas instruções de deploy do README.
+
 ## 2026-11-30 — D39: pipeline do zero e fechamento do MVP
 
 - **Decisão:**

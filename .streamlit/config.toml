@@ -3,6 +3,7 @@
 [theme]
 base = "light"
 
-# Sem envio de estatísticas de uso ao Streamlit: o app roda local e não chama serviços externos.
+# Sem envio de estatísticas de uso ao Streamlit, no uso local e no app publicado no Community
+# Cloud (D40): o app não chama serviços externos.
 [browser]
 gatherUsageStats = false

@@ -9,6 +9,9 @@
 - Falha de conexão ou de configuração vira ErroDados, sem a mensagem original: ela pode trazer
   host, usuário ou banco. O app mostra MENSAGEM_ERRO, e o log registra só o tipo do erro e o
   código SQLSTATE, que ajuda no diagnóstico (ex.: 28P01, senha recusada).
+- No modo Parquet (app publicado, lido por visitantes), a falha de leitura mostra
+  MENSAGEM_ERRO_PARQUET, sem instruções técnicas; o motivo (arquivo ausente ou ilegível) fica
+  só no log.
 """
 
 import logging
@@ -32,9 +35,9 @@ POSTGRES, PARQUET = "postgres", "parquet"
 MENSAGEM_ERRO = ("Não foi possível ler os dados do banco. Confira se o PostgreSQL local está no ar "
                  "e se o arquivo .env está configurado (veja o README); depois, recarregue a "
                  "página.")
-MENSAGEM_ERRO_PARQUET = ("Não foi possível ler os dados exportados em dashboards/streamlit/dados. "
-                         "Gere os arquivos com python -m brasil_em_dados.exportar_gold (veja o "
-                         "README); depois, recarregue a página.")
+# Modo Parquet: é o app publicado, lido por visitantes; sem instruções técnicas (o log registra o
+# motivo, sem detalhes de conexão). As instruções de MENSAGEM_ERRO ficam para o uso local.
+MENSAGEM_ERRO_PARQUET = "Não foi possível carregar os dados do app. Tente novamente mais tarde."
 MENSAGEM_FONTE_INVALIDA = (f"{VARIAVEL_FONTE} deve ser \"{POSTGRES}\" ou \"{PARQUET}\"; corrija a "
                            "configuração e recarregue a página.")
 ERROS_DE_CONEXAO = db.ERROS_DE_CONEXAO
