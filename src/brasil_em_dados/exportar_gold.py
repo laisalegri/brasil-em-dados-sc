@@ -23,6 +23,7 @@ from typing import Any
 import pandas as pd
 from sqlalchemy import Connection, Engine, text
 
+from brasil_em_dados import sql_interno
 from brasil_em_dados.config import PASTA_DADOS_APP, RAIZ_PROJETO
 from brasil_em_dados.db import ErroConfiguracao, transacao_somente_leitura
 from brasil_em_dados.fonte_parquet import ARQUIVO_METADADOS, VIEWS_GOLD
@@ -40,13 +41,6 @@ TIPOS_DIRETOS = {
     "date": "DATE", "timestamp with time zone": "TIMESTAMPTZ",
     "timestamp without time zone": "TIMESTAMP",
 }
-CONSULTA_COLUNAS = """
-    SELECT table_name, column_name, data_type, numeric_precision, numeric_scale
-    FROM information_schema.columns
-    WHERE table_schema = 'gold'
-    ORDER BY table_name, ordinal_position
-"""
-CONSULTA_ULTIMA_COLETA = "SELECT max(data_coleta) FROM gold.grade_indicador_municipio_ano"
 
 
 class ErroExportacao(Exception):
@@ -91,7 +85,8 @@ def _texto_ou_nulo(valor: object) -> str | None:
 def colunas_por_view(conexao: Connection) -> dict[str, list[tuple[str, str]]]:
     """(coluna, tipo do DuckDB) de cada view exportada, na ordem da view."""
     colunas: dict[str, list[tuple[str, str]]] = {}
-    for tabela, coluna, tipo, precisao, escala in conexao.execute(text(CONSULTA_COLUNAS)):
+    linhas = conexao.execute(text(sql_interno.ler("colunas_gold")))
+    for tabela, coluna, tipo, precisao, escala in linhas:
         if tabela in VIEWS_GOLD:
             colunas.setdefault(tabela, []).append((coluna, tipo_duckdb(tipo, precisao, escala)))
     faltando = [v for v in VIEWS_GOLD if v not in colunas]
@@ -172,7 +167,7 @@ def exportar(engine: Engine, pasta: Path = PASTA_DADOS_APP,
                     raise ErroExportacao(f"{view}: {gravadas} linhas gravadas de {len(df)}")
                 linhas[view] = gravadas
                 logger.info("gold.%s: %d linhas exportadas.", view, gravadas)
-            ultima_coleta = conexao.execute(text(CONSULTA_ULTIMA_COLETA)).scalar()
+            ultima_coleta = conexao.execute(text(sql_interno.ler("ultima_coleta_gold"))).scalar()
         hash_commit, alteracoes = commit(pasta)
         metadados = montar_metadados(agora(), hash_commit, alteracoes, ultima_coleta, linhas)
         (temp / ARQUIVO_METADADOS).write_text(

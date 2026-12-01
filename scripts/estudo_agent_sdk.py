@@ -5,7 +5,7 @@ uso reportado. Autentica pelo login do plano Claude Pro (decisão de 2026-11-20)
 antes de chamar o SDK, para se houver no ambiente uma credencial que passaria
 na frente da assinatura. Mostra só o nome da variável, nunca o valor.
 
-Uso: python scripts/estudo_agent_sdk.py
+Uso: python scripts/estudo_agent_sdk.py (com o pacote instalado: pip install -e .)
 """
 
 from __future__ import annotations
@@ -15,15 +15,8 @@ import os
 import sys
 from collections.abc import Mapping
 
-# Pela ordem de autenticação do Claude Code, estas variáveis têm prioridade
-# sobre o login do plano (https://code.claude.com/docs/en/authentication).
-CREDENCIAIS_DE_API = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")
-PROVEDORES_DE_NUVEM = (
-    "CLAUDE_CODE_USE_BEDROCK",
-    "CLAUDE_CODE_USE_VERTEX",
-    "CLAUDE_CODE_USE_FOUNDRY",
-    "CLAUDE_CODE_USE_ANTHROPIC_AWS",
-)
+# Variáveis que têm prioridade sobre o login do plano: a lista é a mesma do agente de verificação.
+from brasil_em_dados.verificacao.seguranca import CREDENCIAIS_DE_API, PROVEDORES_DE_NUVEM
 
 PERGUNTA = "Em uma frase: por que variação de PIB nominal não é crescimento econômico real?"
 

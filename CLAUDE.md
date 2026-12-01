@@ -24,6 +24,7 @@ Os hashes entram no commit seguinte, e as datas previstas não mudam. Um cartão
   - `verificacao/` (agente de verificação e `referencias.py`, a checagem R01–R15 SQL × Streamlit)
 - `sql/ddl/` (banco, usuários, schemas e tabelas da SILVER), `sql/gold/` (views da GOLD)
 - `sql/analise/` (consultas da EDA e do app), `sql/verificacao/` (catálogo fechado do agente), `sql/referencias/` (R01–R15, cópia da seção 6 de `docs/dashboards.md`); todas só leem
+- `sql/internas/` — SQL fixo que o próprio código usa (carga, aplicadores, exportador e ferramentas do agente), lido por `sql_interno.ler`; as exceções, que ficam no Python, estão em `docs/decisoes.md` (D41/D42)
 - `scripts/` — estudos fora do pipeline e `scripts/powerbi/` (gerador e verificador do PBIR)
 - `.mcp.json` — Power BI Modeling MCP (versão fixada, D35)
 - `data/raw/`, `data/processed/` — gerados pelo pipeline, não versionados

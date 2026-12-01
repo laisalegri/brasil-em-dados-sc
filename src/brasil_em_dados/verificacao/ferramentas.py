@@ -18,6 +18,7 @@ from typing import Any
 
 from sqlalchemy import Engine, text
 
+from brasil_em_dados import sql_interno
 from brasil_em_dados.db import transacao_somente_leitura
 from brasil_em_dados.verificacao.executor import PASSOS_DO_PIPELINE, PYTEST, ResultadoPasso
 from brasil_em_dados.verificacao.seguranca import limpar_texto
@@ -29,18 +30,6 @@ LIMITE_RELATORIO_ANTERIOR = 12_000  # caracteres
 LIMITE_ANALISE = 40_000     # caracteres
 _NOME_CONSULTA = re.compile(r"^[a-z][a-z0-9_]*$")
 _INICIO_LEITURA = re.compile(r"^\s*(SELECT|WITH)\b", re.IGNORECASE)
-
-SQL_CONTROLE = """
-SELECT DISTINCT ON (cod_serie) cod_serie, inicio, fim, status, n_registros, erro
-FROM silver.controle_execucao
-ORDER BY cod_serie, inicio DESC
-"""
-SQL_CONTROLE_TOTAIS = """
-SELECT count(*) AS execucoes,
-       count(*) FILTER (WHERE status = 'falha') AS falhas,
-       max(inicio) AS ultima_execucao
-FROM silver.controle_execucao
-"""
 
 
 class ErroCatalogo(Exception):
@@ -143,8 +132,8 @@ class Contexto:
     def controle_execucao(self) -> str:
         """Última execução de cada série em silver.controle_execucao e totais."""
         with transacao_somente_leitura(self._engine()) as conexao:
-            totais = conexao.execute(text(SQL_CONTROLE_TOTAIS))
-            ultimas = conexao.execute(text(SQL_CONTROLE))
+            totais = conexao.execute(text(sql_interno.ler("controle_totais")))
+            ultimas = conexao.execute(text(sql_interno.ler("controle_ultima_por_serie")))
             texto = ("Totais:\n" + tabela_markdown(list(totais.keys()), totais.fetchall())
                      + "\n\nÚltima execução por série:\n"
                      + tabela_markdown(list(ultimas.keys()), ultimas.fetchall()))

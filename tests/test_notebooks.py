@@ -5,6 +5,7 @@ Os testes estáticos olham o código das células. O de integração executa có
 que rodam sem erro e que nenhuma saída traz URL de conexão ou senha.
 """
 
+import asyncio
 import re
 import shutil
 import sys
@@ -65,7 +66,26 @@ def test_notebook_versionado_tem_saidas_e_nenhum_erro(nome):
     assert not URL_DE_CONEXAO.search(_textos_das_saidas(nb))
 
 
+@pytest.fixture
+def laco_compativel_com_zmq():
+    """No Windows, o laço de eventos padrão do asyncio (Proactor) não tem o add_reader de que o
+    zmq do kernel precisa, e o zmq avisava (RuntimeWarning) e abria uma thread extra. Durante a
+    execução dos notebooks, usa o laço Selector, como o próprio aviso sugere; depois, restaura a
+    política (o laço que o jupyter_core já criou e guardou continua o mesmo, sem efeito nos outros
+    testes). No Python 3.14, essas funções de política emitem DeprecationWarning: rever então."""
+    if sys.platform != "win32":
+        yield
+        return
+    anterior = asyncio.get_event_loop_policy()
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+    try:
+        yield
+    finally:
+        asyncio.set_event_loop_policy(anterior)
+
+
 @pytest.mark.integracao
+@pytest.mark.usefixtures("laco_compativel_com_zmq")
 @pytest.mark.parametrize("nome", NOTEBOOKS)
 def test_notebook_executa_sem_erro_e_sem_segredos(engine_readonly, tmp_path, nome):
     # engine_readonly (fixture): pula se o banco não estiver no ar, falha se recusar a conexão.

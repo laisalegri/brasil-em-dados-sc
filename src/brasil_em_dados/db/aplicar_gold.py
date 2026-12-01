@@ -21,6 +21,7 @@ from pathlib import Path
 from sqlalchemy import Connection, Engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
+from brasil_em_dados import sql_interno
 from brasil_em_dados.config import PASTA_GOLD
 from brasil_em_dados.db import engine_app
 from brasil_em_dados.db.aplicar_ddl import (
@@ -118,9 +119,7 @@ def views_em_ordem(scripts: list[Script]) -> list[str]:
 
 
 def _views_so_no_banco(conexao: Connection, views: list[str]) -> list[str]:
-    no_banco = conexao.execute(text(
-        "SELECT 'gold.' || table_name FROM information_schema.views "
-        "WHERE table_schema = 'gold'")).scalars()
+    no_banco = conexao.execute(text(sql_interno.ler("views_gold_no_banco"))).scalars()
     return sorted(set(no_banco) - set(views))
 
 

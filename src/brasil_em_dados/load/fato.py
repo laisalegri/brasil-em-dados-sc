@@ -18,6 +18,7 @@ from typing import Any
 
 from sqlalchemy import Connection, text
 
+from brasil_em_dados import sql_interno
 from brasil_em_dados.config import PASTA_RAW
 from brasil_em_dados.extract.conteudo import validar_conteudo
 from brasil_em_dados.extract.erros import ErroValidacao
@@ -46,9 +47,7 @@ FATO = EspecTabela(
 
 def ler_series_do_banco(conexao: Connection) -> list[SerieFato]:
     """Séries da dim_serie, na ordem do código."""
-    linhas = conexao.execute(text(
-        "SELECT cod_serie, codigo_indicador, fonte, variavel_ou_indicador, fator_conversao "
-        "FROM silver.dim_serie ORDER BY cod_serie")).all()
+    linhas = conexao.execute(text(sql_interno.ler("series_da_dim_serie"))).all()
     if not linhas:
         raise ErroCarga("silver.dim_serie vazia; rode antes: python -m brasil_em_dados.load "
                         "dimensoes")
@@ -58,8 +57,7 @@ def ler_series_do_banco(conexao: Connection) -> list[SerieFato]:
 
 def ler_cadastro_do_banco(conexao: Connection) -> list[str]:
     """Códigos de 7 dígitos da dim_municipio."""
-    codigos = list(conexao.execute(text(
-        "SELECT cod_municipio FROM silver.dim_municipio ORDER BY cod_municipio")).scalars())
+    codigos = list(conexao.execute(text(sql_interno.ler("cadastro_de_municipios"))).scalars())
     if not codigos:
         raise ErroCarga("silver.dim_municipio vazia; rode antes: python -m brasil_em_dados.load "
                         "dimensoes")

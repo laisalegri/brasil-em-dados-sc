@@ -130,6 +130,7 @@ Os dois dashboards seguem a mesma especificação ([docs/dashboards.md](docs/das
 | `src/brasil_em_dados/` | Pacote Python: `extract` (coleta), `transform` (interpretação e conversão, sem I/O), `load` (carga), `db` (conexões e aplicadores de DDL e da GOLD), `pipeline.py` (comando único), `exportar_gold.py` e `fonte_parquet.py` (GOLD em Parquet para o app publicado), `analise` (EDA), `dashboard` (app Streamlit), `verificacao` (agente de verificação e checagem R01–R15) |
 | `sql/ddl/`, `sql/gold/` | Banco, usuários, schemas e tabelas da SILVER; views da GOLD |
 | `sql/analise/`, `sql/referencias/`, `sql/verificacao/` | Consultas da EDA e do app, R01–R15 e catálogo fechado do agente; todas só leem |
+| `sql/internas/` | SQL fixo usado pelo próprio código: carga, aplicadores, exportador e ferramentas do agente |
 | `tests/` | Testes automatizados (pytest) |
 | `notebooks/` | EDA: população, PIB e conclusões, versionados com as saídas |
 | `dashboards/` | `streamlit/` (app, páginas, `requirements.txt` da nuvem e `dados/`, a GOLD exportada em Parquet) e `powerbi/` (PBIP, com modelo em TMDL e relatório em PBIR) |
@@ -157,6 +158,8 @@ pip install -e .
 psql -U postgres -f sql/ddl/00_banco_e_usuarios.sql
 psql -U postgres
 ```
+
+O banco se chama `brasil_em_dados`. Para criar um banco com outro nome, passe `-v banco=<nome>` no primeiro comando e use o mesmo nome em `PG_DATABASE` no passo 3.
 
 No psql, defina as senhas dos dois usuários:
 

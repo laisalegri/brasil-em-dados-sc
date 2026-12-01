@@ -25,7 +25,7 @@ Confere se o projeto roda do zero a partir do GitHub: clone limpo, ambiente novo
 
 ## Preparação do banco
 
-O `.env` do clone foi copiado pela autora, com `PG_DATABASE=brasil_em_dados_zero`. O `sql/ddl/00_banco_e_usuarios.sql` tem o nome `brasil_em_dados` fixo e o pipeline roda como `bed_app`, que não cria bancos. Por isso o banco novo foi criado como postgres, com os mesmos comandos do `00` e só o nome trocado. Os usuários `bed_app` e `bed_readonly` valem para o servidor inteiro e já existiam.
+O `.env` do clone foi copiado pela autora, com `PG_DATABASE=brasil_em_dados_zero`. Na época, o `sql/ddl/00_banco_e_usuarios.sql` tinha o nome `brasil_em_dados` fixo, e o pipeline roda como `bed_app`, que não cria bancos. Por isso o banco novo foi criado como postgres, com os mesmos comandos do `00` e só o nome trocado. Desde o D41/D42, o `00` aceita o nome do banco pela variável `banco` do psql (`psql -U postgres -v banco=brasil_em_dados_zero -f sql/ddl/00_banco_e_usuarios.sql`), e os comandos abaixo ficam como registro desta execução. Os usuários `bed_app` e `bed_readonly` valem para o servidor inteiro e já existiam.
 
 ```sql
 CREATE DATABASE brasil_em_dados_zero OWNER bed_app ENCODING 'UTF8' TEMPLATE template0;
@@ -113,6 +113,6 @@ O relatório do agente (`reports/`, não versionado) trouxe:
 ## Como repetir
 
 1. Clone o repositório numa pasta nova, crie o `.venv` e instale `requirements.txt` e `pip install -e .`.
-2. Crie o banco como postgres. Para um banco com outro nome, use os comandos acima com o nome trocado. Depois crie o `.env` a partir do `.env.example` (README, passo 3) e ajuste `PG_DATABASE`.
+2. Crie o banco como postgres. Para um banco com outro nome: `psql -U postgres -v banco=<nome> -f sql/ddl/00_banco_e_usuarios.sql`. Depois crie o `.env` a partir do `.env.example` (README, passo 3) e ajuste `PG_DATABASE`.
 3. Rode `python -m brasil_em_dados.pipeline`, depois `pytest` e, por último, `python -m brasil_em_dados.verificacao --coleta --carga --gold`.
 4. Não rode o pytest e o agente ao mesmo tempo no mesmo banco: o teste da GOLD recria as views e pode esperar por bloqueio (README, aviso do `lock_timeout`).

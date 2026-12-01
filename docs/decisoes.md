@@ -2,6 +2,24 @@
 
 Decisões de projeto, da mais recente para a mais antiga. Cada entrada registra o que foi decidido, por quê e o que fica de fora.
 
+## 2026-11-30 — D41/D42: SQL fixo em arquivos e exceções
+
+- **Decisão:** o SQL fixo que o próprio código usa sai do Python para `sql/internas/`, um arquivo por consulta, com a descrição na primeira linha, lido por `brasil_em_dados.sql_interno.ler`. Os arquivos são:
+  - séries e cadastro da carga da fato;
+  - controle de execução das ferramentas do agente;
+  - views existentes na GOLD;
+  - colunas e última coleta do exportador;
+  - criação, trava, leitura e inserção do registro do `aplicar_ddl`.
+- **Exceções, que ficam no Python:**
+  - **SQL montado com nome de tabela ou de view:** os nomes vêm de constantes do código (`EspecTabela`, `VIEWS_GOLD`, a lista de `sql/gold/`), nunca da entrada do usuário.
+    - `SELECT`, `LOCK` e `INSERT ... ON CONFLICT` do upsert genérico (`load/upsert.py`);
+    - `DROP VIEW` de cada view (`aplicar_gold`);
+    - `SELECT *` de cada view no exportador.
+  - **Comando de sessão:** `SET TRANSACTION READ ONLY` em `db.transacao_somente_leitura`. É uma linha, que faz parte da proteção de leitura e não é consulta.
+  - **SQL do DuckDB** (`exportar_gold` e `fonte_parquet`): `COPY ... TO`, `count(*)` de conferência, `SET default_collation`, `CREATE SCHEMA gold` e `CREATE VIEW` sobre os Parquet. Rodam num banco em memória, sem dados do PostgreSQL, e levam o caminho dos arquivos (com a aspa escapada) ou uma collation de uma lista fixa (`COLLATIONS`).
+- **Por quê:** a regra do projeto é SQL em arquivos `.sql`. As exceções são modelos, um por tabela ou view, comandos de sessão ou de arquivo; um `.sql` por nome repetiria o mesmo texto.
+- **Consequência:** um teste confere que cada `sql_interno.ler("...")` do código tem o seu arquivo e que todo arquivo é usado. A tabela `public.ddl_aplicado` não mudou. Na mesma revisão, o `sql/ddl/00_banco_e_usuarios.sql` passou a aceitar o nome do banco pela variável `banco` do psql (`-v banco=...`), com `brasil_em_dados` como padrão.
+
 ## 2026-11-30 — D40: app Streamlit publicado no Community Cloud
 
 - **Decisão:**

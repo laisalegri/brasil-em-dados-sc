@@ -24,6 +24,7 @@ from pathlib import Path
 from sqlalchemy import Connection, Engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
+from brasil_em_dados import sql_interno
 from brasil_em_dados.config import PASTA_DDL
 from brasil_em_dados.db import engine_app
 from brasil_em_dados.logs import configurar_logging
@@ -32,7 +33,7 @@ from brasil_em_dados.logs import configurar_logging
 logger = logging.getLogger("brasil_em_dados.db.aplicar_ddl")
 
 PRIMEIRO_NUMERO = 1  # 00 é o script de superusuário
-TABELA_REGISTRO = "public.ddl_aplicado"
+TABELA_REGISTRO = "public.ddl_aplicado"  # SQL do registro em sql/internas/registro_ddl_*.sql
 
 _NOME_SCRIPT = re.compile(r"^(\d{2})_[a-z0-9_]+\.sql$")
 _META_COMANDO_PSQL = re.compile(r"^\s*\\", re.MULTILINE)
@@ -41,16 +42,6 @@ _CORPO_DOLAR = re.compile(r"\$([A-Za-z_]*)\$.*?\$\1\$", re.DOTALL)  # DO $$ ... 
 _COMANDO_TRANSACAO = re.compile(
     r"(?:^|;)\s*(BEGIN|COMMIT|ROLLBACK|END|ABORT|START\s+TRANSACTION|SAVEPOINT|RELEASE)\b",
     re.IGNORECASE)
-
-DDL_REGISTRO = f"""
-CREATE TABLE IF NOT EXISTS {TABELA_REGISTRO} (
-    arquivo     text PRIMARY KEY CHECK (arquivo ~ '^[0-9]{{2}}_[a-z0-9_]+\\.sql$'),
-    sha256      text NOT NULL CHECK (sha256 ~ '^[0-9a-f]{{64}}$'),
-    aplicado_em timestamptz NOT NULL DEFAULT now()
-);
-COMMENT ON TABLE {TABELA_REGISTRO} IS
-    'Arquivos de sql/ddl/ já aplicados por brasil_em_dados.db.aplicar_ddl; cada um roda uma vez.';
-"""
 
 
 class ErroDDL(Exception):
@@ -173,10 +164,9 @@ def _executar_no_driver(conexao: Connection, sql: str) -> None:
 
 def ler_registrados(conexao: Connection) -> dict[str, Registro]:
     """Cria o registro se faltar, trava-o contra execuções simultâneas e devolve o conteúdo."""
-    _executar_no_driver(conexao, DDL_REGISTRO)
-    conexao.execute(text(f"LOCK TABLE {TABELA_REGISTRO} IN SHARE ROW EXCLUSIVE MODE"))
-    linhas = conexao.execute(text(
-        f"SELECT arquivo, sha256, aplicado_em::text FROM {TABELA_REGISTRO}")).all()
+    _executar_no_driver(conexao, sql_interno.ler("registro_ddl_criar"))
+    conexao.execute(text(sql_interno.ler("registro_ddl_travar")))
+    linhas = conexao.execute(text(sql_interno.ler("registro_ddl_ler"))).all()
     return {arquivo: Registro(sha256, aplicado_em) for arquivo, sha256, aplicado_em in linhas}
 
 
@@ -186,8 +176,7 @@ def aplicar_em_conexao(conexao: Connection, scripts: list[Script]) -> list[str]:
     # Cada arquivo vai inteiro pelo driver (vários comandos, blocos $$), sem parâmetros.
     executar_scripts(lambda sql: _executar_no_driver(conexao, sql), pendentes)
     for script in pendentes:
-        conexao.execute(text(f"INSERT INTO {TABELA_REGISTRO} (arquivo, sha256) "
-                             "VALUES (:arquivo, :sha256)"),
+        conexao.execute(text(sql_interno.ler("registro_ddl_inserir")),
                         {"arquivo": script.nome, "sha256": script.sha256})
     return [script.nome for script in pendentes]
 
