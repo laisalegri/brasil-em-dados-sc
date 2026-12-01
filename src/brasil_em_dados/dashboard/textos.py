@@ -70,7 +70,8 @@ AVISO_DISTRIBUICAO = ("O PIB municipal é uma distribuição do PIB estadual fei
                       "indicadores de atividade, e não uma medição direta (limitações, seção 6).")
 AVISO_PER_CAPITA = "PIB per capita publicado pelo IBGE; não é renda (regra 4)."
 AVISO_DENOMINADOR = ("O denominador do per capita muda conforme o ano: estimativa até 2021, "
-                     "1ª apuração do Censo em 2022 (limitações, seção 9).")
+                     "1ª apuração do Censo em 2022 e relação da população enviada ao TCU em "
+                     "2023 (limitações, seção 9).")
 AVISO_A1 = ("Alerta A1: em municípios pequenos, a entrada ou a saída de um estabelecimento pode "
             "multiplicar o PIB de um ano para outro; a causa de cada caso é NÃO CONFIRMADA "
             "(limitações, seção 6).")

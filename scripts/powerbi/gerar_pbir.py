@@ -31,6 +31,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from brasil_em_dados.analise.graficos import CORES_BASES, PALETA
+
 # Definidos em main() a partir dos argumentos (nada é lido de sys.argv no import).
 REPORT: Path = Path()
 MODELO: Path = Path()
@@ -40,10 +42,9 @@ SCHEMA_PAGE = "https://developer.microsoft.com/json-schemas/fabric/item/report/d
 SCHEMA_PAGES = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.1.0/schema.json"
 SCHEMA_VISUAL = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json"
 
-# Paleta do Streamlit/notebooks (analise/graficos.py)
-AZUL, LARANJA, CINZA = "#2a78d6", "#eb6834", "#a3a29d"
-TEXTO, TEXTO2 = "#0b0b0b", "#52514e"
-CORES_BASES = {"ate_2012": CINZA, "2013_2017": AZUL, "desde_2018": LARANJA}
+# Paleta do Streamlit/notebooks, importada de analise/graficos.py (fonte única; D41/D42)
+AZUL, LARANJA, CINZA = PALETA["principal"], PALETA["contraste"], PALETA["neutra"]
+TEXTO, TEXTO2 = PALETA["texto"], PALETA["texto_secundario"]
 BILHAO = 1_000_000_000
 
 M = "Medidas"

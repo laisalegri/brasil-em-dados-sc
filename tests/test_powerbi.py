@@ -1,7 +1,8 @@
 """Power BI (D35/D38): textos iguais aos do Streamlit e os scripts de scripts/powerbi/.
 
-- Os avisos (medidas 'Aviso ...' e 'Rodapé' do Medidas.tmdl) e os textos da página Sobre os dados
-  no PBIR são idênticos às constantes de dashboard/textos.py; a centralização fica para o D41/D42.
+- Os avisos (medidas 'Aviso ...' e 'Rodapé' do Medidas.tmdl, escritas por ajustar_medidas_tmdl a
+  partir de dashboard/textos.py), as caixas de aviso do PBIR e os textos da página Sobre os dados
+  são idênticos às constantes de textos.py; o limite de 50% das medidas é LIMITE_SALTO_PERCENTUAL.
 - verificar_pbir roda sobre o PBIP do repositório sem rede (--sem-schema) e pega os erros que deve.
 - gerar_pbir recusa apagar as páginas sem --sobrescrever ou com mudanças não commitadas.
 - ajustar_medidas_tmdl é idempotente sobre o Medidas.tmdl atual; baixar_schemas sai com 1 em falha.
@@ -9,6 +10,7 @@
 
 import importlib.util
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -16,6 +18,7 @@ from types import ModuleType
 
 import pytest
 
+from brasil_em_dados.analise.calculos import LIMITE_SALTO_PERCENTUAL
 from brasil_em_dados.config import RAIZ_PROJETO
 from brasil_em_dados.dashboard import textos as t
 
@@ -24,26 +27,6 @@ REPORT = RAIZ_PROJETO / "dashboards" / "powerbi" / "BrasilEmDadosSC.Report"
 MODELO = RAIZ_PROJETO / "dashboards" / "powerbi" / "BrasilEmDadosSC.SemanticModel"
 PAGINAS = REPORT / "definition" / "pages"
 
-# Medida de aviso do Power BI → constante do Streamlit.
-AVISOS = {
-    "Rodapé": t.RODAPE,
-    "Aviso PIB nominal": t.AVISO_PIB_NOMINAL,
-    "Aviso revisão do PIB": t.AVISO_REVISAO_PIB,
-    "Aviso distribuição do PIB": t.AVISO_DISTRIBUICAO,
-    "Aviso PIB per capita": t.AVISO_PER_CAPITA,
-    "Aviso denominador do per capita": t.AVISO_DENOMINADOR,
-    "Aviso A1": t.AVISO_A1,
-    "Aviso participação": t.AVISO_PARTICIPACAO,
-    "Aviso sem per capita regional": t.AVISO_SEM_PER_CAPITA_REGIONAL,
-    "Aviso quebras da estimativa": t.AVISO_QUEBRAS,
-    "Aviso dupla contagem 2012": t.AVISO_DUPLA_CONTAGEM,
-    "Aviso Censo oficial": t.AVISO_CENSO_OFICIAL,
-    "Aviso apurações do Censo 2022": t.AVISO_APURACOES,
-    "Aviso Laguna": t.AVISO_LAGUNA,
-    "Aviso Criciúma": t.AVISO_CRICIUMA,
-    "Aviso não instalado": t.AVISO_NAO_INSTALADO,
-    "Aviso revisão 2018": t.AVISO_REVISAO_2018,
-}
 
 
 def _script(nome: str) -> ModuleType:
@@ -64,11 +47,58 @@ def _paragrafos(visual: str, pagina: str = "sobre") -> list[str]:
 # -- textos iguais nos dois dashboards ------------------------------------------------------------
 
 def test_avisos_do_power_bi_sao_iguais_aos_do_streamlit():
+    avisos = _script("ajustar_medidas_tmdl").AVISOS  # medida → constante de textos.py
     no_tmdl = _script("gerar_pbir").textos_aviso(MODELO)
     medidas_de_aviso = {n for n in no_tmdl if n.startswith("Aviso ") or n == "Rodapé"}
-    assert medidas_de_aviso == set(AVISOS), "medida de aviso nova ou removida: atualize o mapa"
-    for medida, texto in AVISOS.items():
+    assert medidas_de_aviso == set(avisos), "medida de aviso nova ou removida: atualize o mapa"
+    for medida, texto in avisos.items():
         assert no_tmdl[medida] == texto, f"{medida} difere de textos.py"
+
+
+def _caixas_de_aviso() -> list[tuple[str, str]]:
+    """(visual, texto) de cada parágrafo "Aviso: ..." das caixas de texto do PBIR."""
+    caixas = []
+    for arquivo in sorted(PAGINAS.glob("*/visuals/*/visual.json")):
+        dado = json.loads(arquivo.read_text(encoding="utf-8"))
+        if dado["visual"]["visualType"] != "textbox":
+            continue
+        for p in dado["visual"]["objects"]["general"][0]["properties"]["paragraphs"]:
+            texto = "".join(r["value"] for r in p["textRuns"])
+            if texto.startswith("Aviso: "):
+                caixas.append((arquivo.parent.name, texto.removeprefix("Aviso: ")))
+    return caixas
+
+
+def test_caixas_de_aviso_do_pbir_repetem_os_textos_do_streamlit():
+    # O gerador copiou os avisos nas caixas de texto; uma edição em textos.py exige editar a caixa.
+    avisos = set(_script("ajustar_medidas_tmdl").AVISOS.values())
+    caixas = _caixas_de_aviso()
+    assert len(caixas) > 20
+    diferentes = [(visual, texto[:60]) for visual, texto in caixas if texto not in avisos]
+    assert not diferentes
+
+
+def test_limite_dos_saltos_nas_medidas_e_o_da_analise():
+    tmdl = (MODELO / "definition" / "tables" / "Medidas.tmdl").read_text(encoding="utf-8-sig")
+    cortes = re.findall(r"ABS \( (?:'gold variacao_anual'\[variacao_percentual\]|_v) \) > (\d+(?:\.\d+)?)\b", tmdl)
+    textos = re.findall(r"(?:acima de|passaram de|\| >) (\d+)%", tmdl)
+    assert len(cortes) == 6 and len(textos) >= 10
+    assert set(cortes) | set(textos) == {f"{LIMITE_SALTO_PERCENTUAL:g}"}
+    assert f"'ECO4 {t.ROTULO_SALTOS}'" in tmdl  # nome da medida = rótulo do app
+
+
+def test_titulo_do_per3b_segue_titulo_censos():
+    # Sem Desktop não há DAX: confere que a expressão monta as frases de textos.titulo_censos.
+    ajustar = _script("ajustar_medidas_tmdl")
+    tmdl = (MODELO / "definition" / "tables" / "Medidas.tmdl").read_text(encoding="utf-8-sig")
+    assert f"\tmeasure 'PER3b Título' = {ajustar.PER3B_TITULO}\n" in tmdl  # read_text: CRLF vira \n
+    sem_2010 = t.titulo_censos("X", None, 1000)
+    com_2010 = t.titulo_censos("X", 900, None)
+    assert sem_2010 == "Censo de X: sem dado em 2010 e 1.000 pessoas em 2022"
+    assert com_2010 == "Censo de X: 900 pessoas em 2010 e sem dado em 2022"
+    assert '": sem dado em 2010 e "' in ajustar.PER3B_TITULO
+    assert '& " pessoas" ) & " em 2022"' in ajustar.PER3B_TITULO
+    assert '"sem dado", FORMAT ( _c10' not in ajustar.PER3B_TITULO  # "sem dado pessoas" (D38)
 
 
 def test_regras_do_sobre_no_power_bi_sao_iguais_as_do_streamlit():

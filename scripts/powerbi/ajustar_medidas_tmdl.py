@@ -9,12 +9,18 @@ Uso: python scripts/powerbi/ajustar_medidas_tmdl.py <pasta BrasilEmDadosSC.Seman
   'gold grade_indicador_municipio_ano' (mesma lógica de sql/analise/fontes_series.sql e cobertura.sql).
 - Participações nos títulos com 2 casas decimais (VG3, POP1, ECO1, PER5).
 - PER Identificação devolve "" quando não há município (o cartão não mostra "(Em branco)").
+- Escreve as medidas 'Aviso ...' e 'Rodapé' com os textos de dashboard/textos.py (fonte única;
+  D41/D42) e o 'PER3b Título' com a lógica de textos.titulo_censos. As caixas de texto de aviso
+  do PBIR são cópias desses textos: tests/test_powerbi.py confere que continuam iguais.
 """
 from __future__ import annotations
 
+import re
 import sys
 import uuid
 from pathlib import Path
+
+from brasil_em_dados.dashboard import textos as t
 
 
 INTEIRO = 'VAR _v = [{m}] RETURN IF ( ISBLANK ( _v ), "sem dado", FORMAT ( _v, "#,0" ) )'
@@ -84,8 +90,59 @@ TROCAS = [  # (medida, trecho antigo, trecho novo)
 ]
 
 
+class ErroTmdl(Exception):
+    """Medida esperada ausente, trecho a trocar fora do esperado ou texto que não cabe na medida."""
+
+
+# Medida de texto fixo do Power BI → constante do Streamlit (fonte única: textos.py).
+AVISOS = {
+    "Rodapé": t.RODAPE,
+    "Aviso PIB nominal": t.AVISO_PIB_NOMINAL,
+    "Aviso revisão do PIB": t.AVISO_REVISAO_PIB,
+    "Aviso distribuição do PIB": t.AVISO_DISTRIBUICAO,
+    "Aviso PIB per capita": t.AVISO_PER_CAPITA,
+    "Aviso denominador do per capita": t.AVISO_DENOMINADOR,
+    "Aviso A1": t.AVISO_A1,
+    "Aviso participação": t.AVISO_PARTICIPACAO,
+    "Aviso sem per capita regional": t.AVISO_SEM_PER_CAPITA_REGIONAL,
+    "Aviso quebras da estimativa": t.AVISO_QUEBRAS,
+    "Aviso dupla contagem 2012": t.AVISO_DUPLA_CONTAGEM,
+    "Aviso Censo oficial": t.AVISO_CENSO_OFICIAL,
+    "Aviso apurações do Censo 2022": t.AVISO_APURACOES,
+    "Aviso Laguna": t.AVISO_LAGUNA,
+    "Aviso Criciúma": t.AVISO_CRICIUMA,
+    "Aviso não instalado": t.AVISO_NAO_INSTALADO,
+    "Aviso revisão 2018": t.AVISO_REVISAO_2018,
+}
+
+
+def literal_dax(texto: str) -> str:
+    """Texto como literal DAX entre aspas (aspas internas dobradas); sem quebra de linha."""
+    if "\n" in texto or "\r" in texto:
+        raise ErroTmdl("texto com quebra de linha não cabe na medida de uma linha")
+    return '"' + texto.replace('"', '""') + '"'
+
+
+_SEM = literal_dax(t.SEM_DADO)
+# textos.titulo_censos: "pessoas" vai no primeiro valor presente; ausência vira "sem dado".
+PER3B_TITULO = (
+    "VAR _c10 = [PER1 População (Censo 2010)] VAR _c22 = [PER1 População (Censo 2022)] "
+    "VAR _n = [Município selecionado (nome)] RETURN IF ( ISBLANK ( _c10 ), "
+    f'"Censo de " & _n & ": {t.SEM_DADO} em 2010 e " & IF ( ISBLANK ( _c22 ), {_SEM}, '
+    'FORMAT ( _c22, "#,0" ) & " pessoas" ) & " em 2022", '
+    '"Censo de " & _n & ": " & FORMAT ( _c10, "#,0" ) & " pessoas em 2010 e " & '
+    f'IF ( ISBLANK ( _c22 ), {_SEM}, FORMAT ( _c22, "#,0" ) ) & " em 2022" )'
+)
+
+DEFINICOES = {  # medida → expressão inteira (a linha da medida é reescrita)
+    **{nome: literal_dax(texto) for nome, texto in AVISOS.items()},
+    "PER3b Título": PER3B_TITULO,
+}
+
+
 def nome_tmdl(nome: str) -> str:
-    return f"'{nome}'"
+    """Nome como o TMDL escreve: entre aspas simples só se tiver espaço ou símbolo."""
+    return nome if re.fullmatch(r"\w+", nome) else f"'{nome}'"
 
 
 def bloco(nome: str, expr: str, pasta: str, formato: str | None, descricao: str) -> str:
@@ -94,10 +151,6 @@ def bloco(nome: str, expr: str, pasta: str, formato: str | None, descricao: str)
         linhas.append(f"\t\tformatString: {formato}")
     linhas += [f"\t\tdisplayFolder: {pasta}", f"\t\tlineageTag: {uuid.uuid4()}", ""]
     return "\r\n".join(linhas) + "\r\n"
-
-
-class ErroTmdl(Exception):
-    """Medida esperada ausente ou trecho a trocar fora do esperado."""
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -132,6 +185,16 @@ def main(argv: list[str] | None = None) -> int:
         if l.count(antigo) != 1:
             raise ErroTmdl(f"medida {medida}: trecho a trocar não encontrado uma única vez")
         linhas[idx[0]] = l.replace(antigo, novo)
+    for medida, expressao in DEFINICOES.items():
+        alvo = f"\tmeasure {nome_tmdl(medida)} = "
+        idx = [i for i, l in enumerate(linhas) if l.startswith(alvo)]
+        if len(idx) != 1:
+            raise ErroTmdl(f"medida {medida}: {len(idx)} definições (esperada 1)")
+        seguinte = linhas[idx[0] + 1] if idx[0] + 1 < len(linhas) else ""
+        if seguinte.startswith("\t\t\t"):  # continuação da expressão (propriedades têm 2 tabs)
+            raise ErroTmdl(f"medida {medida}: expressão em várias linhas")
+        fim = "\r" if linhas[idx[0]].endswith("\r") else ""
+        linhas[idx[0]] = alvo + expressao + fim
     txt = "\n".join(linhas)
     # insere as medidas novas antes do primeiro 'column' da tabela (fim da lista de medidas)
     pos = txt.find("\r\n\tcolumn ")
@@ -140,7 +203,8 @@ def main(argv: list[str] | None = None) -> int:
     txt = txt[:pos].rstrip("\r\n") + "\r\n\r\n" + "".join(novos) + txt[pos:].lstrip("\r\n") \
         if novos else txt
     arq.write_bytes(txt.encode("utf-8"))
-    print(f"{len(novos)} medidas novas; trocas conferidas: {len(TROCAS)}")
+    print(f"{len(novos)} medidas novas; trocas conferidas: {len(TROCAS)}; "
+          f"medidas reescritas de textos.py: {len(DEFINICOES)}")
     return 0
 
 

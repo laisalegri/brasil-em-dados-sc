@@ -41,7 +41,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "• PIB per capita é o publicado (regra 4). PIB per capita publicado pelo IBGE; não é renda (regra 4). Não há per capita de região ou do estado; a única estatística mostrada é a mediana entre os municípios. O denominador do per capita muda conforme o ano: estimativa até 2021, 1ª apuração do Censo em 2022 (limitações, seção 9).",
+                    "value": "• PIB per capita é o publicado (regra 4). PIB per capita publicado pelo IBGE; não é renda (regra 4). Não há per capita de região ou do estado; a única estatística mostrada é a mediana entre os municípios. O denominador do per capita muda conforme o ano: estimativa até 2021, 1ª apuração do Censo em 2022 e relação da população enviada ao TCU em 2023 (limitações, seção 9).",
                     "textStyle": {
                       "fontSize": "11pt",
                       "color": "#52514e"

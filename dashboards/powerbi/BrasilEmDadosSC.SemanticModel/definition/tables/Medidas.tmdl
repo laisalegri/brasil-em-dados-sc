@@ -247,7 +247,7 @@ table Medidas
 		lineageTag: 494d0fae-deac-408f-b487-fc24328e8e39
 
 	/// Limitações, seção 9 (AVISO_DENOMINADOR).
-	measure 'Aviso denominador do per capita' = "O denominador do per capita muda conforme o ano: estimativa até 2021, 1ª apuração do Censo em 2022 (limitações, seção 9)."
+	measure 'Aviso denominador do per capita' = "O denominador do per capita muda conforme o ano: estimativa até 2021, 1ª apuração do Censo em 2022 e relação da população enviada ao TCU em 2023 (limitações, seção 9)."
 		displayFolder: Avisos
 		lineageTag: ded1faea-ec4d-43ac-a494-2ed1a6395c80
 
@@ -880,7 +880,7 @@ table Medidas
 		lineageTag: d075368f-f8b9-4ddd-a01c-42699a59dede
 
 	/// PER3b: título do Censo (textos.titulo_censos); 'sem dado' quando ausente (regra 5).
-	measure 'PER3b Título' = VAR _c10 = [PER1 População (Censo 2010)] VAR _c22 = [PER1 População (Censo 2022)] RETURN "Censo de " & [Município selecionado (nome)] & ": " & IF ( ISBLANK ( _c10 ), "sem dado", FORMAT ( _c10, "#,0" ) ) & " pessoas em 2010 e " & IF ( ISBLANK ( _c22 ), "sem dado", FORMAT ( _c22, "#,0" ) ) & " em 2022"
+	measure 'PER3b Título' = VAR _c10 = [PER1 População (Censo 2010)] VAR _c22 = [PER1 População (Censo 2022)] VAR _n = [Município selecionado (nome)] RETURN IF ( ISBLANK ( _c10 ), "Censo de " & _n & ": sem dado em 2010 e " & IF ( ISBLANK ( _c22 ), "sem dado", FORMAT ( _c22, "#,0" ) & " pessoas" ) & " em 2022", "Censo de " & _n & ": " & FORMAT ( _c10, "#,0" ) & " pessoas em 2010 e " & IF ( ISBLANK ( _c22 ), "sem dado", FORMAT ( _c22, "#,0" ) ) & " em 2022" )
 		displayFolder: 4 Perfil
 		lineageTag: e87e7936-a43f-426e-b0ab-d8116a7db97c
 
