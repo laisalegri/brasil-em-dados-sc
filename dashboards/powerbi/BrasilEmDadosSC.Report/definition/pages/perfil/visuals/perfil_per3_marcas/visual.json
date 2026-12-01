@@ -3,7 +3,7 @@
   "name": "perfil_per3_marcas",
   "position": {
     "x": 24,
-    "y": 1630,
+    "y": 1614,
     "z": 27000,
     "width": 1232,
     "height": 32,
@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Marcações (C8): 2013: quebra de série: nova projeção · 2018: revisão da projeção",
+                    "value": "Marcações: 2013: quebra de série: nova projeção · 2018: revisão da projeção",
                     "textStyle": {
                       "fontSize": "10pt",
                       "color": "#52514e"

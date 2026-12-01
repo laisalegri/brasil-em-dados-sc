@@ -107,6 +107,13 @@
                   "Value": "'Variação entre os Censos 2010 e 2022 (pessoas)'"
                 }
               }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
             }
           }
         }
@@ -151,6 +158,24 @@
               "expr": {
                 "Literal": {
                   "Value": "1D"
+                }
+              }
+            },
+            "labelPosition": {
+              "expr": {
+                "Literal": {
+                  "Value": "'OutsideEnd'"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#0b0b0b'"
+                    }
+                  }
                 }
               }
             }
@@ -208,7 +233,7 @@
                       "Entity": "Medidas"
                     }
                   },
-                  "Property": "POP2 Título"
+                  "Property": "POP2 Título (pessoas)"
                 }
               }
             },
@@ -253,7 +278,14 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Verde: município escolhido; laranja: perda de população; azul: ganho.'"
                 }
               }
             }

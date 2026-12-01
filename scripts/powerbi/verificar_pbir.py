@@ -9,9 +9,11 @@ Uso (da raiz do repositório):
 
 A pasta de schemas é preenchida por baixar_schemas.py (schemas oficiais microsoft/json-schemas:
 visualContainer 2.4.0, page 2.1.0, pagesMetadata 1.1.0 e os que eles referenciam). Checagens:
-JSON válido; schema oficial; toda coluna/medida referenciada existe no TMDL; pages.json coerente
+JSON válido; schema oficial; estrutura do TMDL (recuo com tabs e, em medidas e colunas, as
+propriedades antes dos objetos filhos, como formatStringDefinition); toda coluna/medida
+referenciada existe no TMDL; pages.json coerente
 com as pastas; toda ordenação usa um campo do próprio visual; nenhum cartão usa medida numérica
-(medida com formatString), que mostraria "(Em branco)" em vez de "sem dado" (C4, regra 5).
+(medida com formatString ou formatStringDefinition), que mostraria "(Em branco)" em vez de "sem dado" (C4, regra 5).
 
 - Pasta de schemas inexistente ou vazia é erro (nada seria validado). `--sem-schema` pula a
   validação de schema de propósito (ex.: nos testes, sem rede) e o resultado diz isso.
@@ -58,14 +60,52 @@ def ler_modelo(modelo: Path) -> tuple[dict[str, set[str]], set[str], set[str]]:
         for me in re.finditer(r"^\tmeasure (?:'([^']+)'|(\S+)) = ", txt, flags=re.M):
             nome_medida = me.group(1) or me.group(2)
             medidas.add(nome_medida)
-            props = []  # propriedades: linhas com dois tabs logo abaixo da definição
+            props = []  # propriedades e objetos filhos: linhas com 2 tabs até o próximo objeto
             for linha in txt[me.end():].split("\n")[1:]:
-                if not linha.startswith("\t\t"):
+                if linha.strip() and not linha.startswith("\t\t"):
                     break
                 props.append(linha.strip())
-            if any(pr.startswith("formatString:") for pr in props):
+            if any(pr.startswith(("formatString:", "formatStringDefinition")) for pr in props):
                 numericas.add(nome_medida)
     return tabelas, medidas, numericas
+
+
+# Objetos filhos de medida e de coluna no TMDL (nível 2, como as propriedades). Pela gramática do
+# TMDL, as propriedades de um objeto vêm antes dos filhos; uma propriedade depois de um filho é
+# "Invalid indentation" no Power BI Desktop (ex.: displayFolder depois de formatStringDefinition).
+FILHOS_TMDL = ("formatStringDefinition", "detailRowsDefinition", "annotation", "extendedProperty",
+               "changedProperty", "kpi", "variation")
+_FILHO = re.compile(r"^\t\t(" + "|".join(FILHOS_TMDL) + r")\b")
+_OBJETO = re.compile(r"^\t(measure|column)\s+(?:'([^']+)'|(\S+))")
+
+
+def checar_tmdl(modelo: Path) -> list[str]:
+    """Estrutura do TMDL das tabelas: recuo só com tabs e propriedades antes dos objetos filhos."""
+    erros = []
+    for arquivo in sorted((modelo / "definition" / "tables").glob("*.tmdl")):
+        objeto, filho_visto = None, None
+        for n, linha in enumerate(arquivo.read_text(encoding="utf-8-sig").splitlines(), start=1):
+            local = f"{arquivo.name}:{n}"
+            if linha[:1] == " ":
+                erros.append(f"TMDL com recuo de espaços (o TMDL usa tabs): {local}")
+            if not linha.strip() or linha.startswith("\t\t\t"):
+                continue  # linha vazia ou continuação de expressão em várias linhas
+            if not linha.startswith("\t\t"):  # nível 0 ou 1: novo objeto (ou comentário ///)
+                encontrado = _OBJETO.match(linha)
+                objeto = (encontrado.group(2) or encontrado.group(3)) if encontrado else None
+                filho_visto = None
+                continue
+            if objeto is None:
+                continue
+            filho = _FILHO.match(linha)
+            if filho:
+                filho_visto = filho.group(1)
+            elif filho_visto:  # inclui propriedades booleanas sem valor (isHidden, isKey...)
+                propriedade = re.split(r"[\s:=]", linha.strip(), maxsplit=1)[0]
+                erros.append(f"TMDL inválido (o Desktop acusa 'Invalid indentation'): {local}: "
+                             f"propriedade {propriedade} de {objeto!r} depois do objeto filho "
+                             f"{filho_visto} (as propriedades vêm antes dos filhos)")
+    return erros
 
 
 def registro_de_schemas(pasta: Path):
@@ -108,6 +148,7 @@ def verificar(report: Path, modelo: Path, schemas: Path | None) -> Resultado:
     res = Resultado(schema_validado=schemas is not None)
     tabelas, medidas, numericas = ler_modelo(modelo)
     res.medidas, res.medidas_numericas = len(medidas), len(numericas)
+    res.erros.extend(checar_tmdl(modelo))
 
     registro = None
     if schemas is not None:

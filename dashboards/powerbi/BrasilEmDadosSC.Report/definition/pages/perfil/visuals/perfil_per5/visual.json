@@ -3,7 +3,7 @@
   "name": "perfil_per5",
   "position": {
     "x": 24,
-    "y": 2350,
+    "y": 2334,
     "z": 35000,
     "height": 360,
     "width": 1232,
@@ -132,6 +132,20 @@
               "expr": {
                 "Literal": {
                   "Value": "true"
+                }
+              }
+            },
+            "labelPrecision": {
+              "expr": {
+                "Literal": {
+                  "Value": "3L"
+                }
+              }
+            },
+            "labelPosition": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Above'"
                 }
               }
             }

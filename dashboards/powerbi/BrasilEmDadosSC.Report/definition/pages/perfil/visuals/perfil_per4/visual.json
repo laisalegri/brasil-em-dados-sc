@@ -3,7 +3,7 @@
   "name": "perfil_per4",
   "position": {
     "x": 24,
-    "y": 1874,
+    "y": 1858,
     "z": 32000,
     "height": 360,
     "width": 1232,
@@ -88,6 +88,13 @@
                   "Value": "'PIB per capita (R$, publicado pelo IBGE)'"
                 }
               }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
             }
           }
         }
@@ -132,6 +139,13 @@
               "expr": {
                 "Literal": {
                   "Value": "true"
+                }
+              }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
                 }
               }
             }

@@ -60,7 +60,9 @@ coluna = "variacao_percentual" if medida == "Variação percentual" else "variac
 extremos = c.ganhos_e_perdas(variacao, coluna)
 ui.grafico(figuras.barras_divergentes(
     extremos["nome_municipio"].tolist(), extremos[coluna],
-    titulo=t.titulo_variacao_censo(resumo["perderam"], resumo["comparaveis"], de_territorio),
+    titulo=(t.titulo_ganhos_perdas_percentual(resumo["perderam"], resumo["comparaveis"],
+                                              f.nome_regiao)
+            if coluna == "variacao_percentual" else t.titulo_ganhos_perdas_pessoas(f.nome_regiao)),
     rotulo_eixo=("Variação entre os Censos 2010 e 2022 (%)" if coluna == "variacao_percentual"
                  else "Variação entre os Censos 2010 e 2022 (pessoas)"),
     fonte=t.FONTE_CENSOS,
@@ -121,11 +123,11 @@ ui.grafico(figuras.linhas_por_base(
 ui.avisos(t.AVISO_QUEBRAS, t.AVISO_DUPLA_CONTAGEM, t.AVISO_CENSO_OFICIAL)
 ui.tabela_dados("POP4", pd.DataFrame({
     "Ano": estimativa["ano"],
-    "Base da estimativa": estimativa["base_estimativa"],
+    "Base da estimativa": estimativa["base_estimativa"].map(t.ROTULOS_BASE_TABELA),
     "População estimada": t.coluna(estimativa["valor"], t.inteiro),
     "Municípios somados": t.coluna(estimativa["municipios_somados"], t.inteiro),
     "Municípios excluídos": t.coluna(estimativa["municipios_excluidos"], t.inteiro),
-    "Aviso": estimativa["aviso"].fillna(""),
+    "Aviso": estimativa["aviso"].map(lambda a: "" if t.ausente(a) else t.AVISO_TABELA_2012),
 }))
 entre_bases = c.variacoes_entre_bases(
     c.recortar_regiao(dados.variacao_anual("pop_estimada"), f.cod_regiao, cadastro))
@@ -135,7 +137,7 @@ ui.tabela_dados("POP4 · variações entre bases", pd.DataFrame({
     "Pares municipais": entre_bases["municipios"],
     "Com variação calculada": entre_bases["com_variacao"],
     "Comparáveis": entre_bases["comparaveis"],
-    "Motivo": entre_bases["motivo"],
+    "Motivo": entre_bases["ano"].map(t.MOTIVOS_ENTRE_BASES),
 }))
 
 ui.rodape()

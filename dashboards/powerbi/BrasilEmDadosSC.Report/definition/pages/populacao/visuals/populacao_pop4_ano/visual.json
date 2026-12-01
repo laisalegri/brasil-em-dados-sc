@@ -99,7 +99,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Estimativa no ano escolhido'"
+                  "Value": "'Estimativa no ano (SC ou região)'"
                 }
               }
             },

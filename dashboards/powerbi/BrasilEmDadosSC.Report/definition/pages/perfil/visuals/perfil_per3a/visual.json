@@ -3,7 +3,7 @@
   "name": "perfil_per3a",
   "position": {
     "x": 24,
-    "y": 1222,
+    "y": 1206,
     "z": 25000,
     "height": 400,
     "width": 608,
@@ -118,6 +118,20 @@
                   "Value": "'População estimada (pessoas)'"
                 }
               }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            },
+            "labelPrecision": {
+              "expr": {
+                "Literal": {
+                  "Value": "1L"
+                }
+              }
             }
           }
         }
@@ -162,6 +176,13 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
                 }
               }
             }

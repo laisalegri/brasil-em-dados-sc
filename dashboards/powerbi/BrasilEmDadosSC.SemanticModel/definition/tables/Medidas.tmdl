@@ -296,8 +296,8 @@ table Medidas
 		displayFolder: Avisos
 		lineageTag: a6ab0ba7-c651-48af-a2e5-e95ca85f7c8c
 
-	/// Regras 6 e 10 (AVISO_NAO_INSTALADO).
-	measure 'Aviso não instalado' = "Município instalado em 2013: sem dado antes disso (regras 6 e 10)."
+	/// Regras 6, 10 e 13 (AVISO_NAO_INSTALADO).
+	measure 'Aviso não instalado' = "Município instalado em 2013: sem Censo 2010 e sem PIB antes de 2013. A estimativa de 2012 existe, mas fica fora do total estadual (dupla contagem, regra 13)."
 		displayFolder: Avisos
 		lineageTag: 00ca6597-d197-4629-b2da-b58912b9dfcb
 
@@ -363,13 +363,13 @@ table Medidas
 
 	/// VG3a: soma de participacao_percentual dos 10 maiores no Censo 2022 (sempre o estado). Soma participações prontas da GOLD; não monta total.
 	measure 'VG3a Participação dos 10 maiores (Censo 2022)' = VAR _t = CALCULATETABLE ( 'gold participacao_estadual', REMOVEFILTERS ( 'gold participacao_estadual' ), 'gold participacao_estadual'[codigo_indicador] = "pop_censo", 'gold participacao_estadual'[ano] = 2022, NOT ISBLANK ( 'gold participacao_estadual'[participacao_percentual] ) ) RETURN SUMX ( TOPN ( 10, _t, 'gold participacao_estadual'[participacao_percentual], DESC ), 'gold participacao_estadual'[participacao_percentual] )
-		formatString: 0.0"%"
+		formatString: 0.00"%"
 		displayFolder: 1 Visão geral
 		lineageTag: f41a57fb-e6ae-4064-952e-2d5ed9918081
 
 	/// VG3b: soma de participacao_percentual dos 10 maiores em PIB nominal no ano do filtro (sempre o estado).
 	measure 'VG3b Participação dos 10 maiores (PIB nominal no ano)' = VAR _a = [Ano selecionado] VAR _t = CALCULATETABLE ( 'gold participacao_estadual', REMOVEFILTERS ( 'gold participacao_estadual' ), 'gold participacao_estadual'[codigo_indicador] = "pib_corrente", 'gold participacao_estadual'[ano] = _a, NOT ISBLANK ( 'gold participacao_estadual'[participacao_percentual] ) ) RETURN SUMX ( TOPN ( 10, _t, 'gold participacao_estadual'[participacao_percentual], DESC ), 'gold participacao_estadual'[participacao_percentual] )
-		formatString: 0.0"%"
+		formatString: 0.00"%"
 		displayFolder: 1 Visão geral
 		lineageTag: a77b158a-872d-4611-98be-5b1860178168
 
@@ -414,7 +414,7 @@ table Medidas
 		lineageTag: d23ab287-d024-4381-a214-fa85c5a5d0c0
 
 	/// VG4: título (textos.titulo_regioes_pib_pop).
-	measure 'VG4 Título' = VAR _t = ADDCOLUMNS ( ALL ( 'gold dim_municipio'[cod_regiao_intermediaria], 'gold dim_municipio'[nome_regiao_intermediaria] ), "@d", [VG4 Diferença (p.p.)] ) RETURN "Em " & COUNTROWS ( FILTER ( _t, [@d] > 0 ) ) + 0 & " das " & COUNTROWS ( _t ) & " regiões intermediárias, a participação no PIB nominal supera a participação na população (" & [Ano Censo selecionado] & ")"
+	measure 'VG4 Título' = VAR _t = ADDCOLUMNS ( ALL ( 'gold dim_municipio'[cod_regiao_intermediaria], 'gold dim_municipio'[nome_regiao_intermediaria] ), "@d", [VG4 Diferença (p.p.)] ) RETURN "Em " & COUNTROWS ( FILTER ( _t, [@d] > 0 ) ) + 0 & " das " & COUNTROWS ( _t ) & " regiões intermediárias, a participação no PIB nominal supera a participação na população (PIB nominal de " & [Ano Censo selecionado] & " × Censo " & [Ano Censo selecionado] & ")"
 		displayFolder: 1 Visão geral
 		lineageTag: fbeaabb4-813c-44fb-ba63-e6bca134e6cd
 
@@ -447,9 +447,10 @@ table Medidas
 
 	/// POP2: variacao_absoluta entre os Censos 2010 e 2022 do município da linha; em branco fora da região ou sem Censo 2010.
 	measure 'POP2 Variação absoluta' = IF ( [Município no recorte] = 1, SELECTEDVALUE ( 'gold variacao_populacao_censo'[variacao_absoluta] ) )
-		formatString: +#,0;−#,0;0
 		displayFolder: 2 População
 		lineageTag: 228ec4cf-2991-4f8a-95e2-cad11c9852ab
+
+		formatStringDefinition = VAR _v = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _v >= 1000000, "0,,.0"" mi"";−0,,.0"" mi""", _v >= 1000, "0,.0"" mil"";−0,.0"" mil""", "#,0;−#,0;0" )
 
 	/// POP2: variacao_percentual entre os Censos 2010 e 2022 do município da linha.
 	measure 'POP2 Variação percentual' = IF ( [Município no recorte] = 1, SELECTEDVALUE ( 'gold variacao_populacao_censo'[variacao_percentual] ) )
@@ -498,8 +499,8 @@ table Medidas
 		displayFolder: 2 População
 		lineageTag: 359bc319-39de-432e-a5e5-6fcdace16707
 
-	/// POP2: título (textos.titulo_variacao_censo).
-	measure 'POP2 Título' = [POP2 Perderam população] & " de " & [POP2 Municípios comparáveis] & " municípios " & [Território (com preposição)] & " perderam população entre os Censos 2010 e 2022"
+	/// POP2: título do gráfico em % (textos.titulo_ganhos_perdas_percentual).
+	measure 'POP2 Título' = "Maiores ganhos e perdas em %: " & [POP2 Perderam população] & " de " & [POP2 Municípios comparáveis] & " municípios" & IF ( ISBLANK ( [Região selecionada (nome)] ), "", " da região de " & [Região selecionada (nome)] ) & " perderam população entre os Censos 2010 e 2022"
 		displayFolder: 2 População
 		lineageTag: c3ba9265-aa0e-4ea0-81b7-cd3b1b16a00f
 
@@ -538,24 +539,27 @@ table Medidas
 
 	/// POP4: estimativa do estado ou da região (agregado_regiao_ano), só nos anos da base ate_2012 (eixo 'gold agregado_regiao_ano'[ano]). Série separada por base (C8, regra 12); 2012 sem 4212650 e 4220000 (regra 13).
 	measure 'POP4 Estimativa – Base até 2012' = VAR _r = [Região selecionada (código)] RETURN CALCULATE ( SELECTEDVALUE ( 'gold agregado_regiao_ano'[valor] ), 'gold agregado_regiao_ano'[nivel] = IF ( ISBLANK ( _r ), "estado", "regiao_intermediaria" ), 'gold agregado_regiao_ano'[cod_regiao] = IF ( ISBLANK ( _r ), "42", _r ), 'gold agregado_regiao_ano'[codigo_indicador] = "pop_estimada", 'gold agregado_regiao_ano'[base_estimativa] = "ate_2012" )
-		formatString: #,0
 		displayFolder: 2 População
 		lineageTag: 968f6ee6-b25f-4d4f-90aa-65d29ad47312
 
+		formatStringDefinition = VAR _v = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _v >= 1000000, "0,,.0"" mi""", _v >= 1000, "0,.0"" mil""", "#,0" )
+
 	/// POP4: estimativa do estado ou da região, só nos anos da base 2013_2017 (C8, regra 12).
 	measure 'POP4 Estimativa – Base 2013–2017 (nova projeção)' = VAR _r = [Região selecionada (código)] RETURN CALCULATE ( SELECTEDVALUE ( 'gold agregado_regiao_ano'[valor] ), 'gold agregado_regiao_ano'[nivel] = IF ( ISBLANK ( _r ), "estado", "regiao_intermediaria" ), 'gold agregado_regiao_ano'[cod_regiao] = IF ( ISBLANK ( _r ), "42", _r ), 'gold agregado_regiao_ano'[codigo_indicador] = "pop_estimada", 'gold agregado_regiao_ano'[base_estimativa] = "2013_2017" )
-		formatString: #,0
 		displayFolder: 2 População
 		lineageTag: 58b8ded5-faad-4b9a-8eff-6b8838161b8b
 
+		formatStringDefinition = VAR _v = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _v >= 1000000, "0,,.0"" mi""", _v >= 1000, "0,.0"" mil""", "#,0" )
+
 	/// POP4: estimativa do estado ou da região, só nos anos da base desde_2018 (C8, regra 12).
 	measure 'POP4 Estimativa – Base desde 2018 (revisão)' = VAR _r = [Região selecionada (código)] RETURN CALCULATE ( SELECTEDVALUE ( 'gold agregado_regiao_ano'[valor] ), 'gold agregado_regiao_ano'[nivel] = IF ( ISBLANK ( _r ), "estado", "regiao_intermediaria" ), 'gold agregado_regiao_ano'[cod_regiao] = IF ( ISBLANK ( _r ), "42", _r ), 'gold agregado_regiao_ano'[codigo_indicador] = "pop_estimada", 'gold agregado_regiao_ano'[base_estimativa] = "desde_2018" )
-		formatString: #,0
 		displayFolder: 2 População
 		lineageTag: efba868d-c4ab-4118-a343-86677f428cda
 
-	/// POP4: base_estimativa do ano da linha (tabela de dados).
-	measure 'POP4 Base da estimativa' = VAR _r = [Região selecionada (código)] RETURN CALCULATE ( SELECTEDVALUE ( 'gold agregado_regiao_ano'[base_estimativa] ), 'gold agregado_regiao_ano'[nivel] = IF ( ISBLANK ( _r ), "estado", "regiao_intermediaria" ), 'gold agregado_regiao_ano'[cod_regiao] = IF ( ISBLANK ( _r ), "42", _r ), 'gold agregado_regiao_ano'[codigo_indicador] = "pop_estimada" )
+		formatStringDefinition = VAR _v = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _v >= 1000000, "0,,.0"" mi""", _v >= 1000, "0,.0"" mil""", "#,0" )
+
+	/// POP4: base da estimativa do ano da linha, em texto legível (textos.ROTULOS_BASE_TABELA).
+	measure 'POP4 Base da estimativa' = VAR _r = [Região selecionada (código)] VAR _b = CALCULATE ( SELECTEDVALUE ( 'gold agregado_regiao_ano'[base_estimativa] ), 'gold agregado_regiao_ano'[nivel] = IF ( ISBLANK ( _r ), "estado", "regiao_intermediaria" ), 'gold agregado_regiao_ano'[cod_regiao] = IF ( ISBLANK ( _r ), "42", _r ), 'gold agregado_regiao_ano'[codigo_indicador] = "pop_estimada" ) RETURN SWITCH ( _b, "ate_2012", "até 2012", "2013_2017", "2013–2017", "desde_2018", "desde 2018" )
 		displayFolder: 2 População
 		lineageTag: 1c00c9fa-3611-475f-bfd1-113361e8ff27
 
@@ -571,8 +575,8 @@ table Medidas
 		displayFolder: 2 População
 		lineageTag: 29aa4523-799d-4eee-8586-e4fa081f2796
 
-	/// POP4: aviso da view no ano da linha (2012: regra 13).
-	measure 'POP4 Aviso da linha' = VAR _r = [Região selecionada (código)] RETURN CALCULATE ( SELECTEDVALUE ( 'gold agregado_regiao_ano'[aviso] ), 'gold agregado_regiao_ano'[nivel] = IF ( ISBLANK ( _r ), "estado", "regiao_intermediaria" ), 'gold agregado_regiao_ano'[cod_regiao] = IF ( ISBLANK ( _r ), "42", _r ), 'gold agregado_regiao_ano'[codigo_indicador] = "pop_estimada" )
+	/// POP4: aviso curto de 2012 na tabela (textos.AVISO_TABELA_2012, regra 13); em branco nos outros anos.
+	measure 'POP4 Aviso da linha' = VAR _r = [Região selecionada (código)] VAR _a = CALCULATE ( SELECTEDVALUE ( 'gold agregado_regiao_ano'[aviso] ), 'gold agregado_regiao_ano'[nivel] = IF ( ISBLANK ( _r ), "estado", "regiao_intermediaria" ), 'gold agregado_regiao_ano'[cod_regiao] = IF ( ISBLANK ( _r ), "42", _r ), 'gold agregado_regiao_ano'[codigo_indicador] = "pop_estimada" ) RETURN IF ( NOT ISBLANK ( _a ), "Exclui Pescaria Brava e Balneário Rincão (regra 13)" )
 		displayFolder: 2 População
 		lineageTag: 83f6a9a7-3910-4266-9c33-034312eb6bd4
 
@@ -678,9 +682,10 @@ table Medidas
 
 	/// ECO3: PIB per capita publicado do município da linha no ano do filtro, sem agregação (no total fica em branco). Não é renda (regra 4).
 	measure 'ECO3 PIB per capita no ano' = VAR _a = [Ano selecionado] RETURN IF ( [Município no recorte] = 1, CALCULATE ( SELECTEDVALUE ( 'gold painel_municipio_ano'[pib_per_capita_reais] ), 'gold painel_municipio_ano'[ano] = _a ) )
-		formatString: "R$" #,0.00
 		displayFolder: 3 Economia
 		lineageTag: 1a1899f1-8c5b-4207-b549-39f315edd95d
+
+		formatStringDefinition = VAR _v = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _v >= 1000000000, """R$ ""0,,,.0"" bi""", _v >= 1000000, """R$ ""0,,.0"" mi""", """R$ ""#,0""" )
 
 	/// ECO3: mediana entre os municípios (da região, se escolhida) do PIB per capita publicado no ano. Única estatística permitida sobre o per capita; nunca é o per capita do estado ou da região (regra 4, proibição 1).
 	measure 'ECO3 PIB per capita: mediana entre os municípios' = VAR _a = [Ano selecionado] VAR _r = [Região selecionada (código)] RETURN CALCULATE ( MEDIAN ( 'gold painel_municipio_ano'[pib_per_capita_reais] ), REMOVEFILTERS ( 'gold dim_municipio' ), REMOVEFILTERS ( 'gold painel_municipio_ano'[ano] ), FILTER ( ALL ( 'gold dim_municipio'[cod_regiao_intermediaria] ), ISBLANK ( _r ) || 'gold dim_municipio'[cod_regiao_intermediaria] = _r ), 'gold painel_municipio_ano'[ano] = _a )
@@ -758,8 +763,8 @@ table Medidas
 		displayFolder: 4 Perfil
 		lineageTag: d7b03625-20ac-4e4c-804b-babfa7145660
 
-	/// PER1: para 4212650 e 4220000, aviso de município instalado depois de 2010 (regras 6 e 10). Ano lido de dim_municipio.
-	measure 'PER Aviso instalação' = VAR _inst = LOOKUPVALUE ( 'gold dim_municipio'[ano_instalacao], 'gold dim_municipio'[cod_municipio], [Município selecionado (código)] ) RETURN IF ( NOT ISBLANK ( _inst ), "Município instalado em " & _inst & ": sem dado antes disso (regras 6 e 10).", "" )
+	/// PER: para 4212650 e 4220000, o [Aviso não instalado] (regras 6, 10 e 13); a instalação vem de dim_municipio.
+	measure 'PER Aviso instalação' = VAR _inst = LOOKUPVALUE ( 'gold dim_municipio'[ano_instalacao], 'gold dim_municipio'[cod_municipio], [Município selecionado (código)] ) RETURN IF ( NOT ISBLANK ( _inst ), [Aviso não instalado], "" )
 		displayFolder: 4 Perfil
 		lineageTag: fadd66d8-cf46-497a-9ffb-b04d9cfe4b15
 
@@ -781,8 +786,8 @@ table Medidas
 		displayFolder: 4 Perfil
 		lineageTag: 38c65173-0b00-4ce0-b0f4-1f35846c3c86
 
-	/// PER1: motivo da view quando não há variação entre os Censos.
-	measure 'PER1 Motivo' = VAR _m = [Município selecionado (código)] VAR _mot = CALCULATE ( SELECTEDVALUE ( 'gold variacao_populacao_censo'[motivo] ), REMOVEFILTERS ( 'gold dim_municipio' ), 'gold variacao_populacao_censo'[cod_municipio] = _m ) RETURN IF ( NOT ISBLANK ( _mot ), "Variação entre os Censos: " & _mot & ".", "" )
+	/// PER1: por que a variação entre os Censos não foi calculada (textos.motivo_variacao_censo); em branco quando foi.
+	measure 'PER1 Motivo' = VAR _m = [Município selecionado (código)] VAR _mot = CALCULATE ( SELECTEDVALUE ( 'gold variacao_populacao_censo'[motivo] ), REMOVEFILTERS ( 'gold dim_municipio' ), 'gold variacao_populacao_censo'[cod_municipio] = _m ) VAR _inst = LOOKUPVALUE ( 'gold dim_municipio'[ano_instalacao], 'gold dim_municipio'[cod_municipio], [Município selecionado (código)] ) RETURN IF ( ISBLANK ( _mot ), "", IF ( NOT ISBLANK ( _inst ), "Variação entre os Censos não calculada: sem Censo 2010 (município instalado em " & _inst & ").", "Variação entre os Censos não calculada: " & _mot & "." ) )
 		displayFolder: 4 Perfil
 		lineageTag: 2c214024-852f-4712-94fc-b45b5957ccd3
 
@@ -842,35 +847,39 @@ table Medidas
 
 	/// PER3a: pop_estimada do município escolhido, só nos anos da base ate_2012 (eixo 'gold painel_municipio_ano'[ano]; C8, regra 12).
 	measure 'PER3a Estimativa – Base até 2012' = VAR _m = [Município selecionado (código)] RETURN CALCULATE ( SELECTEDVALUE ( 'gold painel_municipio_ano'[pop_estimada] ), REMOVEFILTERS ( 'gold dim_municipio' ), 'gold painel_municipio_ano'[cod_municipio] = _m, 'gold painel_municipio_ano'[base_estimativa] = "ate_2012" )
-		formatString: #,0
 		displayFolder: 4 Perfil
 		lineageTag: 9ebd7b2a-1a12-428e-81a5-99392e1f749c
 
+		formatStringDefinition = VAR _v = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _v >= 1000000, "0,,.0"" mi""", _v >= 1000, "0,.0"" mil""", "#,0" )
+
 	/// PER3a: pop_estimada do município escolhido, só nos anos da base 2013_2017 (C8, regra 12).
 	measure 'PER3a Estimativa – Base 2013–2017 (nova projeção)' = VAR _m = [Município selecionado (código)] RETURN CALCULATE ( SELECTEDVALUE ( 'gold painel_municipio_ano'[pop_estimada] ), REMOVEFILTERS ( 'gold dim_municipio' ), 'gold painel_municipio_ano'[cod_municipio] = _m, 'gold painel_municipio_ano'[base_estimativa] = "2013_2017" )
-		formatString: #,0
 		displayFolder: 4 Perfil
 		lineageTag: 369fd148-83fa-4b52-9519-27205e97f420
 
+		formatStringDefinition = VAR _v = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _v >= 1000000, "0,,.0"" mi""", _v >= 1000, "0,.0"" mil""", "#,0" )
+
 	/// PER3a: pop_estimada do município escolhido, só nos anos da base desde_2018 (C8, regra 12).
 	measure 'PER3a Estimativa – Base desde 2018 (revisão)' = VAR _m = [Município selecionado (código)] RETURN CALCULATE ( SELECTEDVALUE ( 'gold painel_municipio_ano'[pop_estimada] ), REMOVEFILTERS ( 'gold dim_municipio' ), 'gold painel_municipio_ano'[cod_municipio] = _m, 'gold painel_municipio_ano'[base_estimativa] = "desde_2018" )
-		formatString: #,0
 		displayFolder: 4 Perfil
 		lineageTag: 77d69638-4dab-40a4-bc06-88e86cf8d3ed
 
+		formatStringDefinition = VAR _v = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _v >= 1000000, "0,,.0"" mi""", _v >= 1000, "0,.0"" mil""", "#,0" )
+
 	/// PER3b: pop_censo do município escolhido (só 2010 e 2022 têm valor); gráfico separado da estimativa (regra 2).
 	measure 'PER3b População (Censo)' = VAR _m = [Município selecionado (código)] RETURN CALCULATE ( SELECTEDVALUE ( 'gold painel_municipio_ano'[pop_censo] ), REMOVEFILTERS ( 'gold dim_municipio' ), 'gold painel_municipio_ano'[cod_municipio] = _m )
-		formatString: #,0
 		displayFolder: 4 Perfil
 		lineageTag: bbe5881f-c6ef-47d5-90ea-d6a64c6efd1e
 
-	/// PER3: motivo da view para a variação 2012→2013 do município (quebra de série; regra 12).
-	measure 'PER3 Motivo 2012→2013' = VAR _m = [Município selecionado (código)] VAR _mot = CALCULATE ( SELECTEDVALUE ( 'gold variacao_anual'[motivo] ), REMOVEFILTERS ( 'gold variacao_anual' ), REMOVEFILTERS ( 'gold dim_municipio' ), 'gold variacao_anual'[cod_municipio] = _m, 'gold variacao_anual'[codigo_indicador] = "pop_estimada", 'gold variacao_anual'[ano] = 2013 ) RETURN IF ( NOT ISBLANK ( _mot ), "Variação 2012→2013: " & _mot & ".", "" )
+		formatStringDefinition = VAR _v = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _v >= 1000000, "0,,.0"" mi""", _v >= 1000, "0,.0"" mil""", "#,0" )
+
+	/// PER3: variação 2012→2013 não calculada, por quebra de série (textos.MOTIVO_QUEBRA_2013); em branco se a view não trouxer motivo.
+	measure 'PER3 Motivo 2012→2013' = VAR _m = [Município selecionado (código)] VAR _mot = CALCULATE ( SELECTEDVALUE ( 'gold variacao_anual'[motivo] ), REMOVEFILTERS ( 'gold variacao_anual' ), REMOVEFILTERS ( 'gold dim_municipio' ), 'gold variacao_anual'[cod_municipio] = _m, 'gold variacao_anual'[codigo_indicador] = "pop_estimada", 'gold variacao_anual'[ano] = 2013 ) RETURN IF ( NOT ISBLANK ( _mot ), "Variação 2012→2013 não calculada: quebra de série (nova projeção por UF, regra 12).", "" )
 		displayFolder: 4 Perfil
 		lineageTag: 6fafa846-7a35-419b-8bb2-eb2387b33ecf
 
-	/// PER3: aviso da view (painel_municipio_ano) nos 2 municípios novos, com o aviso da regra 13.
-	measure 'PER3 Aviso 2012' = VAR _m = [Município selecionado (código)] VAR _t = CALCULATETABLE ( VALUES ( 'gold painel_municipio_ano'[aviso] ), REMOVEFILTERS ( 'gold painel_municipio_ano' ), REMOVEFILTERS ( 'gold dim_municipio' ), 'gold painel_municipio_ano'[cod_municipio] = _m, NOT ISBLANK ( 'gold painel_municipio_ano'[aviso] ) ) RETURN IF ( NOT ISEMPTY ( _t ), "2012: " & CONCATENATEX ( _t, 'gold painel_municipio_ano'[aviso], "; " ) & ". " & [Aviso dupla contagem 2012], "" )
+	/// PER3: aviso de 2012 nos 2 municípios novos (textos.AVISO_2012_MUNICIPIO, regra 13); a view só indica se há aviso.
+	measure 'PER3 Aviso 2012' = VAR _m = [Município selecionado (código)] VAR _t = CALCULATETABLE ( VALUES ( 'gold painel_municipio_ano'[aviso] ), REMOVEFILTERS ( 'gold painel_municipio_ano' ), REMOVEFILTERS ( 'gold dim_municipio' ), 'gold painel_municipio_ano'[cod_municipio] = _m, NOT ISBLANK ( 'gold painel_municipio_ano'[aviso] ) ) RETURN IF ( NOT ISEMPTY ( _t ), "2012: o total estadual exclui Pescaria Brava (4212650) e Balneário Rincão (4220000), em dupla contagem com o município de origem (regra 13).", "" )
 		displayFolder: 4 Perfil
 		lineageTag: 71de6301-8448-41fa-9fbf-6ae4db9333ec
 
@@ -886,9 +895,10 @@ table Medidas
 
 	/// PER4: PIB per capita publicado do município escolhido por ano (eixo 'gold painel_municipio_ano'[ano]); não é renda (regra 4).
 	measure 'PER4 PIB per capita' = VAR _m = [Município selecionado (código)] RETURN CALCULATE ( SELECTEDVALUE ( 'gold painel_municipio_ano'[pib_per_capita_reais] ), REMOVEFILTERS ( 'gold dim_municipio' ), 'gold painel_municipio_ano'[cod_municipio] = _m )
-		formatString: "R$" #,0.00
 		displayFolder: 4 Perfil
 		lineageTag: ceb2eeb9-bfc6-42dd-b4b3-2e22b3fadd87
+
+		formatStringDefinition = VAR _v = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _v >= 1000000000, """R$ ""0,,,.0"" bi""", _v >= 1000000, """R$ ""0,,.0"" mi""", """R$ ""#,0""" )
 
 	/// PER4: valores publicados no primeiro e no último ano, sem variação (o denominador muda; textos.titulo_per_capita_municipio).
 	measure 'PER4 Título' = VAR _m = [Município selecionado (código)] VAR _t = CALCULATETABLE ( 'gold painel_municipio_ano', REMOVEFILTERS ( 'gold painel_municipio_ano' ), REMOVEFILTERS ( 'gold dim_municipio' ), 'gold painel_municipio_ano'[cod_municipio] = _m, NOT ISBLANK ( 'gold painel_municipio_ano'[pib_per_capita_reais] ) ) VAR _ini = TOPN ( 1, _t, 'gold painel_municipio_ano'[ano], ASC ) VAR _fim = TOPN ( 1, _t, 'gold painel_municipio_ano'[ano], DESC ) RETURN "PIB per capita de " & [Município selecionado (nome)] & ": R$ " & FORMAT ( MAXX ( _ini, 'gold painel_municipio_ano'[pib_per_capita_reais] ), "#,0" ) & " em " & MAXX ( _ini, 'gold painel_municipio_ano'[ano] ) & " e R$ " & FORMAT ( MAXX ( _fim, 'gold painel_municipio_ano'[pib_per_capita_reais] ), "#,0" ) & " em " & MAXX ( _fim, 'gold painel_municipio_ano'[ano] ) & " (valores publicados, correntes)"
@@ -1022,8 +1032,8 @@ table Medidas
 		displayFolder: 0 Início
 		lineageTag: c202cd25-86a1-4dc1-a51c-872979e2e256
 
-	/// SOB1: anos cobertos pela série (mín.–máx.), como em sql/analise/fontes_series.sql.
-	measure 'SOB1 Anos' = VAR _i = MIN ( 'gold grade_indicador_municipio_ano'[ano] ) VAR _f = MAX ( 'gold grade_indicador_municipio_ano'[ano] ) RETURN IF ( NOT ISBLANK ( _i ), _i & "–" & _f )
+	/// SOB1: anos cobertos pela série; um ano só aparece sem o traço (textos.anos_da_serie).
+	measure 'SOB1 Anos' = VAR _i = MIN ( 'gold grade_indicador_municipio_ano'[ano] ) VAR _f = MAX ( 'gold grade_indicador_municipio_ano'[ano] ) RETURN IF ( NOT ISBLANK ( _i ), IF ( _i = _f, _i & "", _i & "–" & _f ) )
 		displayFolder: 5 Sobre
 		lineageTag: a4ff8815-76b1-446b-91c0-a53923bb80a3
 
@@ -1037,6 +1047,71 @@ table Medidas
 		formatString: #,0
 		displayFolder: 5 Sobre
 		lineageTag: f47ed9d5-394f-463c-803e-971d9ed5ea97
+
+	/// POP2: título do gráfico em pessoas (textos.titulo_ganhos_perdas_pessoas).
+	measure 'POP2 Título (pessoas)' = "Maiores ganhos e perdas em pessoas" & IF ( ISBLANK ( [Região selecionada (nome)] ), "", " na região de " & [Região selecionada (nome)] ) & " entre os Censos 2010 e 2022"
+		displayFolder: 2 População
+		lineageTag: 405d5f70-5b37-4d06-af3e-4fa33c7dc104
+
+	/// VG2: o mesmo valor, em bi com 1 casa (513,4) só nos rótulos do gráfico; R$ bi no eixo.
+	measure 'VG2 PIB nominal (gráfico)' = [VG2 PIB nominal (valores correntes)]
+		formatString: 0,,,.0
+		displayFolder: 1 Visão geral
+		lineageTag: 0b5ff631-a1b7-4c7a-a2fe-6d0203af6cf4
+
+	/// ECO1: o mesmo valor, com rótulo abreviado só no gráfico.
+	measure 'ECO1 PIB nominal no ano (gráfico)' = [ECO1 PIB nominal no ano]
+		displayFolder: 3 Economia
+		lineageTag: 32ad89ab-0f8f-4193-9064-7f829d3aab19
+
+		formatStringDefinition = VAR _v = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _v >= 1000000000, """R$ ""0,,,.0"" bi""", _v >= 1000000, """R$ ""0,,.0"" mi""", """R$ ""#,0""" )
+
+	/// PER2: o mesmo valor, em mi ou bi e sem o R$ só nos rótulos do gráfico; R$ no título do eixo.
+	measure 'PER2 PIB nominal (gráfico)' = [PER2 PIB nominal (valores correntes)]
+		displayFolder: 4 Perfil
+		lineageTag: bf535814-fd31-4f82-b9a4-740403fb9241
+
+		formatStringDefinition = VAR _v = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _v >= 1000000000, "0,,,.0"" bi""", _v >= 1000000, "0,,.0"" mi""", "#,0" )
+
+	/// POP1: o mesmo valor, com rótulo abreviado (616,3 mil) só no gráfico.
+	measure 'POP1 População (gráfico)' = [POP1 População (Censo)]
+		displayFolder: 2 População
+		lineageTag: 04646ea5-11a6-4cfa-97e4-39f293fea001
+
+		formatStringDefinition = VAR _v = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), _v >= 1000000, "0,,.0"" mi""", _v >= 1000, "0,.0"" mil""", "#,0" )
+
+	/// ECO3: título do cartão da mediana, como no Streamlit.
+	measure 'ECO3 Rótulo do cartão' = "PIB per capita " & [Ano selecionado] & ": " & [ECO3 Rótulo da mediana]
+		displayFolder: 3 Economia
+		lineageTag: 7e1a5be7-359e-46fa-92c6-1092890e574d
+
+	/// POP4: estimativa do estado ou da região no ano da linha, numa coluna só (a base vem ao lado).
+	measure 'POP4 Estimativa' = VAR _r = [Região selecionada (código)] RETURN CALCULATE ( SELECTEDVALUE ( 'gold agregado_regiao_ano'[valor] ), 'gold agregado_regiao_ano'[nivel] = IF ( ISBLANK ( _r ), "estado", "regiao_intermediaria" ), 'gold agregado_regiao_ano'[cod_regiao] = IF ( ISBLANK ( _r ), "42", _r ), 'gold agregado_regiao_ano'[codigo_indicador] = "pop_estimada" )
+		formatString: #,0
+		displayFolder: 2 População
+		lineageTag: 6fe2634a-52ce-4d3c-8fb3-a2e8f704c040
+
+	/// POP4: pares municipais da variação da linha (2012→2013 ou 2017→2018).
+	measure 'POP4 Pares (linha)' = VAR _r = [Região selecionada (código)] RETURN CALCULATE ( COUNTROWS ( 'gold variacao_anual' ), REMOVEFILTERS ( 'gold dim_municipio' ), FILTER ( ALL ( 'gold dim_municipio'[cod_regiao_intermediaria] ), ISBLANK ( _r ) || 'gold dim_municipio'[cod_regiao_intermediaria] = _r ), 'gold variacao_anual'[codigo_indicador] = "pop_estimada" ) + 0
+		formatString: #,0
+		displayFolder: 2 População
+		lineageTag: 262e3b7c-220a-4b2a-90a9-43c66930a237
+
+	/// POP4: pares com variação calculada na linha.
+	measure 'POP4 Com variação (linha)' = VAR _r = [Região selecionada (código)] RETURN CALCULATE ( COUNTROWS ( 'gold variacao_anual' ), REMOVEFILTERS ( 'gold dim_municipio' ), FILTER ( ALL ( 'gold dim_municipio'[cod_regiao_intermediaria] ), ISBLANK ( _r ) || 'gold dim_municipio'[cod_regiao_intermediaria] = _r ), 'gold variacao_anual'[codigo_indicador] = "pop_estimada", NOT ISBLANK ( 'gold variacao_anual'[variacao_percentual] ) ) + 0
+		formatString: #,0
+		displayFolder: 2 População
+		lineageTag: c1dca918-9bd9-443b-81ca-95a55bc07717
+
+	/// POP4: motivo legível da variação entre bases (textos.MOTIVOS_ENTRE_BASES).
+	measure 'POP4 Motivo (linha)' = SWITCH ( SELECTEDVALUE ( 'gold variacao_anual'[ano] ), 2013, "Não calculada: quebra de série (nova projeção por UF, regra 12)", 2018, "Calculada, mas não comparável: revisão da projeção (regra 12)" )
+		displayFolder: 2 População
+		lineageTag: 0c4f40b3-a291-49f9-a51b-d9fffb3a89fb
+
+	/// SOB1: nome legível da série (textos.NOMES_SERIES).
+	measure 'SOB1 Série (nome)' = SWITCH ( SELECTEDVALUE ( 'gold grade_indicador_municipio_ano'[cod_serie] ), "sidra_6579_v9324", "Estimativa de população — SIDRA 6579", "sidra_1378_v93", "Censo 2010 — SIDRA 1378", "sidra_4709_v93", "Censo 2022 — SIDRA 4709", "sidra_5938_v37", "PIB nominal — SIDRA 5938", "pesquisas_38_i47001", "PIB per capita — API de Pesquisas (indicador 47001)" )
+		displayFolder: 5 Sobre
+		lineageTag: c36f40f6-7603-4164-9c27-cfb140927f8f
 
 	column _
 		isHidden

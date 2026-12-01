@@ -17,18 +17,33 @@
           "projections": [
             {
               "field": {
-                "Measure": {
+                "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Medidas"
+                      "Entity": "gold variacao_anual"
                     }
                   },
-                  "Property": "POP4 Pares 2012→2013"
+                  "Property": "ano_anterior"
                 }
               },
-              "queryRef": "Medidas.POP4 Pares 2012→2013",
-              "nativeQueryRef": "POP4 Pares 2012→2013",
-              "displayName": "Pares 2012→2013"
+              "queryRef": "gold variacao_anual.ano_anterior",
+              "nativeQueryRef": "ano_anterior",
+              "displayName": "De"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "gold variacao_anual"
+                    }
+                  },
+                  "Property": "ano"
+                }
+              },
+              "queryRef": "gold variacao_anual.ano",
+              "nativeQueryRef": "ano",
+              "displayName": "Para"
             },
             {
               "field": {
@@ -38,12 +53,12 @@
                       "Entity": "Medidas"
                     }
                   },
-                  "Property": "POP4 Com variação 2012→2013"
+                  "Property": "POP4 Pares (linha)"
                 }
               },
-              "queryRef": "Medidas.POP4 Com variação 2012→2013",
-              "nativeQueryRef": "POP4 Com variação 2012→2013",
-              "displayName": "Com variação 2012→2013"
+              "queryRef": "Medidas.POP4 Pares (linha)",
+              "nativeQueryRef": "POP4 Pares (linha)",
+              "displayName": "Pares municipais"
             },
             {
               "field": {
@@ -53,12 +68,12 @@
                       "Entity": "Medidas"
                     }
                   },
-                  "Property": "POP4 Motivo 2012→2013"
+                  "Property": "POP4 Com variação (linha)"
                 }
               },
-              "queryRef": "Medidas.POP4 Motivo 2012→2013",
-              "nativeQueryRef": "POP4 Motivo 2012→2013",
-              "displayName": "Motivo 2012→2013"
+              "queryRef": "Medidas.POP4 Com variação (linha)",
+              "nativeQueryRef": "POP4 Com variação (linha)",
+              "displayName": "Com variação calculada"
             },
             {
               "field": {
@@ -68,42 +83,12 @@
                       "Entity": "Medidas"
                     }
                   },
-                  "Property": "POP4 Pares 2017→2018"
+                  "Property": "POP4 Motivo (linha)"
                 }
               },
-              "queryRef": "Medidas.POP4 Pares 2017→2018",
-              "nativeQueryRef": "POP4 Pares 2017→2018",
-              "displayName": "Pares 2017→2018"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Medidas"
-                    }
-                  },
-                  "Property": "POP4 Com variação 2017→2018"
-                }
-              },
-              "queryRef": "Medidas.POP4 Com variação 2017→2018",
-              "nativeQueryRef": "POP4 Com variação 2017→2018",
-              "displayName": "Com variação 2017→2018"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Medidas"
-                    }
-                  },
-                  "Property": "POP4 Motivo 2017→2018"
-                }
-              },
-              "queryRef": "Medidas.POP4 Motivo 2017→2018",
-              "nativeQueryRef": "POP4 Motivo 2017→2018",
-              "displayName": "Motivo 2017→2018"
+              "queryRef": "Medidas.POP4 Motivo (linha)",
+              "nativeQueryRef": "POP4 Motivo (linha)",
+              "displayName": "Motivo"
             }
           ]
         }
@@ -148,6 +133,78 @@
             }
           }
         }
+      ],
+      "columnWidth": [
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "90D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "gold variacao_anual.ano_anterior"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "90D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "gold variacao_anual.ano"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "170D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Medidas.POP4 Pares (linha)"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "200D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Medidas.POP4 Com variação (linha)"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "640D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Medidas.POP4 Motivo (linha)"
+          }
+        }
       ]
     },
     "visualContainerObjects": {
@@ -164,7 +221,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'POP4 · variações entre bases (pares municipais)'"
+                  "Value": "'POP4 · variações entre bases (uma linha por quebra; pares municipais)'"
                 }
               }
             },
@@ -218,5 +275,70 @@
       ]
     },
     "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "filtroQuebras",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "gold variacao_anual"
+              }
+            },
+            "Property": "ano"
+          }
+        },
+        "type": "Categorical",
+        "filter": {
+          "Version": 2,
+          "From": [
+            {
+              "Name": "v",
+              "Entity": "gold variacao_anual",
+              "Type": 0
+            }
+          ],
+          "Where": [
+            {
+              "Condition": {
+                "In": {
+                  "Expressions": [
+                    {
+                      "Column": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Source": "v"
+                          }
+                        },
+                        "Property": "ano"
+                      }
+                    }
+                  ],
+                  "Values": [
+                    [
+                      {
+                        "Literal": {
+                          "Value": "2013L"
+                        }
+                      }
+                    ],
+                    [
+                      {
+                        "Literal": {
+                          "Value": "2018L"
+                        }
+                      }
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "howCreated": "User"
+      }
+    ]
   }
 }

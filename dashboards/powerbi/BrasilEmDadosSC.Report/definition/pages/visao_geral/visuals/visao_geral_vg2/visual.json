@@ -62,12 +62,12 @@
                       "Entity": "Medidas"
                     }
                   },
-                  "Property": "VG2 PIB nominal (valores correntes)"
+                  "Property": "VG2 PIB nominal (gráfico)"
                 }
               },
-              "queryRef": "Medidas.VG2 PIB nominal (valores correntes)",
-              "nativeQueryRef": "VG2 PIB nominal (valores correntes)",
-              "displayName": "PIB nominal (R$, valores correntes)"
+              "queryRef": "Medidas.VG2 PIB nominal (gráfico)",
+              "nativeQueryRef": "VG2 PIB nominal (gráfico)",
+              "displayName": "PIB nominal (R$ bi, valores correntes)"
             }
           ]
         }
@@ -111,7 +111,7 @@
             "labelDisplayUnits": {
               "expr": {
                 "Literal": {
-                  "Value": "1000000000D"
+                  "Value": "1D"
                 }
               }
             }
@@ -164,14 +164,32 @@
             "labelDisplayUnits": {
               "expr": {
                 "Literal": {
-                  "Value": "1000000000D"
+                  "Value": "1D"
                 }
               }
             },
-            "labelPrecision": {
+            "labelOverflow": {
               "expr": {
                 "Literal": {
-                  "Value": "1L"
+                  "Value": "true"
+                }
+              }
+            },
+            "labelPosition": {
+              "expr": {
+                "Literal": {
+                  "Value": "'OutsideEnd'"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#0b0b0b'"
+                    }
+                  }
                 }
               }
             }

@@ -140,6 +140,7 @@ def variacoes_entre_bases(variacao_estimada: pd.DataFrame) -> pd.DataFrame:
         pares = variacao_estimada[variacao_estimada["ano"] == ano]
         motivos = pares["motivo"].dropna().unique()
         linhas.append({
+            "ano": ano,
             "pares": rotulo,
             "municipios": len(pares),
             "com_variacao": int(pares["variacao_percentual"].notna().sum()),

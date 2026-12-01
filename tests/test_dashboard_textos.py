@@ -70,7 +70,7 @@ def test_territorio_com_preposicao_nao_gera_de_a_regiao():
     assert t.de_territorio("Florianópolis") == "da região de Florianópolis"
     titulos = [
         t.titulo_serie_pib(t.de_territorio("Caçador"), 2010, 1.0, 2023, 2.0),
-        t.titulo_variacao_censo(3, 16, t.de_territorio("Caçador")),
+        t.titulo_ganhos_perdas_percentual(3, 16, "Caçador"),
         t.titulo_estimativa(t.de_territorio("Caçador"), 2011, 1.0, 2021, 2.0),
         t.titulo_serie_pib(t.de_municipio("Laguna"), 2010, 1.0, 2023, 2.0),
     ]
@@ -109,7 +109,7 @@ def test_titulo_regioes_censo():
 def test_titulo_regioes_pib_pop():
     assert t.titulo_regioes_pib_pop(2, 7, 2022) == (
         "Em 2 das 7 regiões intermediárias, a participação no PIB nominal supera a participação "
-        "na população (2022)")
+        "na população (PIB nominal de 2022 × Censo 2022)")
 
 
 def test_titulo_per_capita_municipio_sem_variacao_e_com_ausencia():
@@ -176,3 +176,50 @@ def test_numero_br_e_um_so_no_projeto():
     assert graficos.numero_br(-1234.5, 2, menos="-") == "-1.234,50"  # tabelas do pandas
     assert graficos.numero_br(-0.0, 2, menos="-") == "-0,00"  # como antes, nas tabelas
     assert t.numero_br(-0.0, 2) == "0,00"  # e como antes, nos textos
+
+
+# -- revisão dos textos para o visitante (01/12/2026) ---------------------------------------------
+
+def test_titulos_do_pop2_dizem_a_medida_de_cada_grafico():
+    assert t.titulo_ganhos_perdas_percentual(70, 293, None) == (
+        "Maiores ganhos e perdas em %: 70 de 293 municípios perderam população entre os Censos "
+        "2010 e 2022")
+    assert t.titulo_ganhos_perdas_pessoas(None) == (
+        "Maiores ganhos e perdas em pessoas entre os Censos 2010 e 2022")
+    assert t.titulo_ganhos_perdas_pessoas("Lages") == (
+        "Maiores ganhos e perdas em pessoas na região de Lages entre os Censos 2010 e 2022")
+
+
+def test_motivo_da_variacao_entre_os_censos():
+    assert t.motivo_variacao_censo("sem Censo 2010: município instalado em 2013", 2013) == (
+        "Variação entre os Censos não calculada: sem Censo 2010 (município instalado em 2013).")
+    assert t.motivo_variacao_censo(None, None) == ""
+    assert t.motivo_variacao_censo("sem valor em um dos Censos", None) == (
+        "Variação entre os Censos não calculada: sem valor em um dos Censos.")
+
+
+def test_aviso_de_municipio_novo_nao_contradiz_a_estimativa_de_2012():
+    assert "sem dado antes" not in t.AVISO_NAO_INSTALADO
+    assert "estimativa de 2012 existe" in t.AVISO_NAO_INSTALADO
+    assert t.AVISO_2012_MUNICIPIO.startswith("2012: o total estadual exclui Pescaria Brava (4212650)")
+    assert t.MOTIVO_QUEBRA_2013 == ("Variação 2012→2013 não calculada: quebra de série (nova "
+                                    "projeção por UF, regra 12).")
+
+
+def test_regras_de_leitura_tem_uma_frase_cada_e_o_link_do_repositorio():
+    for regra in t.REGRAS_DE_LEITURA:
+        assert regra.endswith(".") and regra.count(". ") == 0, regra
+    assert t.DETALHES_REGRAS.endswith("https://github.com/laisalegri/brasil-em-dados-sc")
+    assert "docs/" not in t.DETALHES_REGRAS
+
+
+def test_anos_da_serie_sem_traco_para_um_ano_so():
+    assert t.anos_da_serie(2010, 2010) == "2010"
+    assert t.anos_da_serie(2010, 2023) == "2010–2023"
+    assert t.anos_da_serie(None, None) == "sem dado"
+    assert t.anos_da_serie(2010, None) == "sem dado"
+
+
+def test_nomes_das_series_cobrem_o_catalogo():
+    from brasil_em_dados.extract import catalogo
+    assert set(t.NOMES_SERIES) == {s.cod_serie for s in catalogo.series()}

@@ -94,9 +94,31 @@ AVISO_LAGUNA = ("Laguna: a queda pode vir do desmembramento de Pescaria Brava (N
 AVISO_CRICIUMA = ("Região de Criciúma: inclui os 2 municípios instalados em 2013; o território é "
                   "o mesmo em 2010 e 2022 só se a população deles estava em Laguna e Içara em "
                   "2010 (NÃO CONFIRMADO; limitações, seção 10).")
-AVISO_NAO_INSTALADO = "Município instalado em 2013: sem dado antes disso (regras 6 e 10)."
+AVISO_NAO_INSTALADO = ("Município instalado em 2013: sem Censo 2010 e sem PIB antes de 2013. A "
+                       "estimativa de 2012 existe, mas fica fora do total estadual (dupla "
+                       "contagem, regra 13).")
+# Perfil, PER3: os avisos da GOLD reescritos para o visitante (o texto da view não muda).
+AVISO_2012_MUNICIPIO = ("2012: o total estadual exclui Pescaria Brava (4212650) e Balneário "
+                        "Rincão (4220000), em dupla contagem com o município de origem "
+                        "(regra 13).")
+MOTIVO_QUEBRA_2013 = ("Variação 2012→2013 não calculada: quebra de série (nova projeção por UF, "
+                      "regra 12).")
 AVISO_REVISAO_2018 = ("2017→2018: revisão da projeção; a variação é calculada, mas o IBGE declara "
                       "comparáveis só 2013–2017 (regra 12).")
+# Tabelas de dados (POP4, PER3 e SOB1), nos dois dashboards: códigos da GOLD em texto legível.
+ROTULOS_BASE_TABELA = {"ate_2012": "até 2012", "2013_2017": "2013–2017", "desde_2018": "desde 2018"}
+AVISO_TABELA_2012 = "Exclui Pescaria Brava e Balneário Rincão (regra 13)"
+MOTIVOS_ENTRE_BASES = {  # variações entre bases da estimativa (regra 12), por ano final
+    2013: "Não calculada: quebra de série (nova projeção por UF, regra 12)",
+    2018: "Calculada, mas não comparável: revisão da projeção (regra 12)",
+}
+NOMES_SERIES = {
+    "sidra_6579_v9324": "Estimativa de população — SIDRA 6579",
+    "sidra_1378_v93": "Censo 2010 — SIDRA 1378",
+    "sidra_4709_v93": "Censo 2022 — SIDRA 4709",
+    "sidra_5938_v37": "PIB nominal — SIDRA 5938",
+    "pesquisas_38_i47001": "PIB per capita — API de Pesquisas (indicador 47001)",
+}
 # Marcações das quebras no app (C8); os notebooks usam analise.graficos.QUEBRAS_ESTIMATIVA.
 QUEBRAS_ESTIMATIVA = {2013: "quebra de série: nova projeção", 2018: "revisão da projeção"}  # C8
 
@@ -104,20 +126,24 @@ QUEBRAS_ESTIMATIVA = {2013: "quebra de série: nova projeção", 2018: "revisão
 LEGENDA_COBERTURA = ("com_valor: valor publicado; municipio_nao_instalado: ausência esperada de "
                      "Pescaria Brava e Balneário Rincão antes de 2013 (regras 6 e 10); sem_dado: "
                      "ausência não esperada, que faria os testes falharem.")
-REGRAS_DE_LEITURA = (  # (título em destaque, texto)
-    ("Censo e estimativa são medidas diferentes (regra 2).",
-     f"Nunca aparecem na mesma série. {AVISO_CENSO_OFICIAL}"),
-    ("PIB é nominal (regra 3).", f"{AVISO_PIB_NOMINAL} {AVISO_REVISAO_PIB}"),
-    ("PIB per capita é o publicado (regra 4).",
-     f"{AVISO_PER_CAPITA} Não há per capita de região ou do estado; a única estatística mostrada "
-     f"é a {ROTULO_MEDIANA}. {AVISO_DENOMINADOR}"),
-    ("Ausência não é zero (regra 5).", f'Valor ausente aparece como "{SEM_DADO}" e não é interpolado.'),
-    ("Estimativa em três bases (regra 12).", AVISO_QUEBRAS),
-    ("Dupla contagem em 2012 (regra 13).", AVISO_DUPLA_CONTAGEM),
-    ("Saltos do PIB em municípios pequenos.", AVISO_A1),
-    ("PIB municipal é distribuição do PIB estadual.", AVISO_DISTRIBUICAO),
+REGRAS_DE_LEITURA = (  # uma frase por regra; os avisos completos ficam junto de cada gráfico
+    "Censo e estimativa são medidas diferentes e nunca aparecem na mesma série; a variação "
+    "oficial de população é Censo 2010 × Censo 2022 (regra 2).",
+    "PIB é nominal, a preços correntes: a variação entre anos inclui inflação e não é "
+    "crescimento real (regra 3).",
+    "PIB per capita é o valor publicado pelo IBGE; não é renda (regra 4).",
+    f'Ausência não é zero: valor ausente aparece como "{SEM_DADO}" e não é interpolado '
+    "(regra 5).",
+    "A estimativa tem três bases, e linhas de bases diferentes não se ligam: a variação "
+    "2012→2013 não é calculada, e a de 2017→2018 é calculada, mas não comparável (regra 12).",
+    "Em 2012, os totais excluem Pescaria Brava e Balneário Rincão, em dupla contagem com o "
+    "município de origem (regra 13).",
+    "Em municípios pequenos, a entrada ou a saída de um estabelecimento pode multiplicar o PIB "
+    "de um ano para outro (alerta A1).",
+    "O PIB municipal é uma distribuição do PIB estadual feita pelo IBGE, não uma medição direta.",
 )
-DETALHES_REGRAS = "Detalhes em docs/limitacoes.md e docs/dashboards.md no repositório."
+URL_REPOSITORIO = "https://github.com/laisalegri/brasil-em-dados-sc"
+DETALHES_REGRAS = f"Detalhes, limitações e metodologia no repositório: {URL_REPOSITORIO}"
 
 
 # -- formatadores (só texto) ---------------------------------------------------------------------
@@ -210,10 +236,28 @@ def titulo_lider(nome: str, participacao: float, o_que: str) -> str:
     return f"{nome} lidera {o_que}, com {percentual(participacao)} do estado"
 
 
-def titulo_variacao_censo(perderam: int, comparaveis: int, de_quem: str) -> str:
-    """POP2 (`de_quem` com a preposição)."""
-    return (f"{perderam} de {comparaveis} municípios {de_quem} perderam população entre "
-            f"os Censos 2010 e 2022")
+def titulo_ganhos_perdas_percentual(perderam: int, comparaveis: int,
+                                    nome_regiao: str | None) -> str:
+    """POP2 em %: 'Maiores ganhos e perdas em %: 70 de 293 municípios perderam ...'."""
+    onde = "" if nome_regiao is None else f" da região de {nome_regiao}"
+    return (f"Maiores ganhos e perdas em %: {perderam} de {comparaveis} municípios{onde} "
+            f"perderam população entre os Censos 2010 e 2022")
+
+
+def titulo_ganhos_perdas_pessoas(nome_regiao: str | None) -> str:
+    """POP2 em pessoas."""
+    onde = "" if nome_regiao is None else f" na região de {nome_regiao}"
+    return f"Maiores ganhos e perdas em pessoas{onde} entre os Censos 2010 e 2022"
+
+
+def motivo_variacao_censo(motivo: object, ano_instalacao: object) -> str:
+    """PER1: por que a variação entre os Censos não foi calculada ('' quando foi)."""
+    if ausente(motivo):
+        return ""
+    if not ausente(ano_instalacao):
+        return (f"Variação entre os Censos não calculada: sem Censo 2010 (município instalado "
+                f"em {int(ano_instalacao)}).")
+    return f"Variação entre os Censos não calculada: {motivo}."
 
 
 def titulo_regioes_censo(maior: str, variacao_maior: float, menor: str,
@@ -233,7 +277,7 @@ def titulo_estimativa(de_quem: str, ano_inicial: int, valor_inicial: float, ano_
 def titulo_regioes_pib_pop(acima: int, total: int, ano: int) -> str:
     """VG4."""
     return (f"Em {acima} das {total} regiões intermediárias, a participação no PIB nominal supera "
-            f"a participação na população ({ano})")
+            f"a participação na população (PIB nominal de {ano} × Censo {ano})")
 
 
 def titulo_participacao(nome: str, ano_inicial: int, inicio: float, ano_final: int,
@@ -258,6 +302,14 @@ def titulo_censos(nome: str, censo_2010: object, censo_2022: object) -> str:
         return f"Censo de {nome}: {SEM_DADO} em 2010 e {fim} em 2022"
     return (f"Censo de {nome}: {inteiro(censo_2010)} pessoas em 2010 e {inteiro(censo_2022)} "
             f"em 2022")
+
+
+def anos_da_serie(ano_inicial: object, ano_final: object) -> str:
+    """SOB1: '2010' quando a série tem um ano só; '2010–2023' quando tem vários."""
+    if ausente(ano_inicial) or ausente(ano_final):
+        return SEM_DADO
+    inicio, fim = int(ano_inicial), int(ano_final)
+    return str(inicio) if inicio == fim else f"{inicio}–{fim}"
 
 
 def posicao_texto(posicao: int | None, total: int) -> str:

@@ -53,42 +53,12 @@
                       "Entity": "Medidas"
                     }
                   },
-                  "Property": "POP4 Estimativa – Base até 2012"
+                  "Property": "POP4 Estimativa"
                 }
               },
-              "queryRef": "Medidas.POP4 Estimativa – Base até 2012",
-              "nativeQueryRef": "POP4 Estimativa – Base até 2012",
-              "displayName": "Estimativa (base até 2012)"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Medidas"
-                    }
-                  },
-                  "Property": "POP4 Estimativa – Base 2013–2017 (nova projeção)"
-                }
-              },
-              "queryRef": "Medidas.POP4 Estimativa – Base 2013–2017 (nova projeção)",
-              "nativeQueryRef": "POP4 Estimativa – Base 2013–2017 (nova projeção)",
-              "displayName": "Estimativa (base 2013–2017)"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Medidas"
-                    }
-                  },
-                  "Property": "POP4 Estimativa – Base desde 2018 (revisão)"
-                }
-              },
-              "queryRef": "Medidas.POP4 Estimativa – Base desde 2018 (revisão)",
-              "nativeQueryRef": "POP4 Estimativa – Base desde 2018 (revisão)",
-              "displayName": "Estimativa (base desde 2018)"
+              "queryRef": "Medidas.POP4 Estimativa",
+              "nativeQueryRef": "POP4 Estimativa",
+              "displayName": "Estimativa"
             },
             {
               "field": {

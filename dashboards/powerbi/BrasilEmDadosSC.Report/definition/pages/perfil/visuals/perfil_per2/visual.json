@@ -62,11 +62,11 @@
                       "Entity": "Medidas"
                     }
                   },
-                  "Property": "PER2 PIB nominal (valores correntes)"
+                  "Property": "PER2 PIB nominal (gráfico)"
                 }
               },
-              "queryRef": "Medidas.PER2 PIB nominal (valores correntes)",
-              "nativeQueryRef": "PER2 PIB nominal (valores correntes)",
+              "queryRef": "Medidas.PER2 PIB nominal (gráfico)",
+              "nativeQueryRef": "PER2 PIB nominal (gráfico)",
               "displayName": "PIB nominal (R$, valores correntes)"
             }
           ]
@@ -105,6 +105,13 @@
               "expr": {
                 "Literal": {
                   "Value": "'PIB nominal (R$, valores correntes)'"
+                }
+              }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
                 }
               }
             }
@@ -151,6 +158,38 @@
               "expr": {
                 "Literal": {
                   "Value": "true"
+                }
+              }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            },
+            "labelPosition": {
+              "expr": {
+                "Literal": {
+                  "Value": "'OutsideEnd'"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#0b0b0b'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
                 }
               }
             }

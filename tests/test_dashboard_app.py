@@ -229,6 +229,20 @@ def test_modo_parquet_abre_cada_pagina_sem_banco_e_com_a_data_da_exportacao(modo
     assert len(rodapes) == 1 and "Dados exportados em " in rodapes[0]
 
 
+def test_todo_nome_de_textos_usado_no_app_existe():
+    """Sem rodar o app: um t.NOME inexistente (AttributeError) aparece aqui, página por página."""
+    pacote = RAIZ_PROJETO / "src" / "brasil_em_dados" / "dashboard"
+    faltando = []
+    for arquivo in [*ARQUIVOS_DO_APP, *sorted(pacote.glob("*.py"))]:
+        codigo = arquivo.read_text(encoding="utf-8")
+        if "import textos as t" not in codigo:
+            continue
+        for nome in sorted(set(re.findall(r"\bt\.([A-Za-z_]\w*)", codigo))):
+            if not hasattr(t, nome):
+                faltando.append(f"{arquivo.name}: t.{nome}")
+    assert not faltando
+
+
 def test_modo_parquet_detalha_a_exportacao_na_pagina_sobre(modo_parquet):
     texto = _texto_da_tela(_abrir("sobre"))
     assert "a partir do commit" in texto and "última coleta no IBGE em" in texto

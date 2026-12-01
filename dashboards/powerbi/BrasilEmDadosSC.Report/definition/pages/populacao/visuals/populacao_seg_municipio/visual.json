@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "populacao_seg_municipio",
   "position": {
-    "x": 928,
+    "x": 712,
     "y": 24,
     "z": 4000,
     "height": 72,
-    "width": 200,
+    "width": 160,
     "tabOrder": 4000
   },
   "visual": {

@@ -77,11 +77,11 @@
                       "Entity": "Medidas"
                     }
                   },
-                  "Property": "POP1 População (Censo)"
+                  "Property": "POP1 População (gráfico)"
                 }
               },
-              "queryRef": "Medidas.POP1 População (Censo)",
-              "nativeQueryRef": "POP1 População (Censo)",
+              "queryRef": "Medidas.POP1 População (gráfico)",
+              "nativeQueryRef": "POP1 População (gráfico)",
               "displayName": "População (Censo, pessoas)"
             }
           ]
@@ -97,7 +97,7 @@
                     "Entity": "Medidas"
                   }
                 },
-                "Property": "POP1 População (Censo)"
+                "Property": "POP1 População (gráfico)"
               }
             },
             "direction": "Descending"
@@ -120,6 +120,13 @@
               "expr": {
                 "Literal": {
                   "Value": "'População (Censo, pessoas)'"
+                }
+              }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
                 }
               }
             }
@@ -159,6 +166,31 @@
               "expr": {
                 "Literal": {
                   "Value": "true"
+                }
+              }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            },
+            "labelPosition": {
+              "expr": {
+                "Literal": {
+                  "Value": "'OutsideEnd'"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#0b0b0b'"
+                    }
+                  }
                 }
               }
             }
@@ -261,7 +293,14 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Laranja: município escolhido.'"
                 }
               }
             }
@@ -330,7 +369,7 @@
                                 "Source": "m"
                               }
                             },
-                            "Property": "POP1 População (Censo)"
+                            "Property": "POP1 População (gráfico)"
                           }
                         }
                       }

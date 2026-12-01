@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "populacao_seg_regiao",
   "position": {
-    "x": 760,
+    "x": 880,
     "y": 24,
     "z": 3000,
     "height": 72,
-    "width": 160,
+    "width": 248,
     "tabOrder": 3000
   },
   "visual": {
@@ -29,7 +29,7 @@
               "queryRef": "Filtro territorio.Região intermediária",
               "nativeQueryRef": "Região intermediária",
               "active": true,
-              "displayName": "Região (vazio = SC)"
+              "displayName": "Região intermediária (Todos = SC)"
             }
           ]
         }
@@ -75,7 +75,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Região (vazio = SC)'"
+                  "Value": "'Região intermediária (Todos = SC)'"
                 }
               }
             },

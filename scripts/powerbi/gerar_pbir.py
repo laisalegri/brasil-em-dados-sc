@@ -3,8 +3,9 @@
 ATENÇÃO: depois da geração inicial, o PBIP salvo no Power BI Desktop é a versão de referência
 (decisão D35). Este script APAGA todas as páginas e as escreve de novo, então desfaz os ajustes
 feitos no Desktop e as correções feitas direto nos visual.json (ex.: ECO4, POP2 e o preenchimento
-dos cartões, em 26/11/2026). Não rode sobre o PBIP atual sem antes passar esses ajustes para o
-código e conferir a diferença com o git.
+dos cartões, em 26/11/2026; a revisão de 01/12/2026, com o título "POP2 Título (pessoas)",
+rótulos, filtros, POP4, SOB1 e layout do Perfil, decisão de 01/12/2026). Não rode sobre o PBIP
+atual sem antes passar esses ajustes para o código e conferir a diferença com o git.
 
 Uso (da raiz do repositório, com o Power BI Desktop FECHADO):
 
@@ -32,6 +33,7 @@ import sys
 from pathlib import Path
 
 from brasil_em_dados.analise.graficos import CORES_BASES, PALETA
+from brasil_em_dados.dashboard import textos
 
 # Definidos em main() a partir dos argumentos (nada é lido de sys.argv no import).
 REPORT: Path = Path()
@@ -488,8 +490,9 @@ def inicio() -> Pagina:
         ("• Economia: PIB nominal, participação no PIB do estado e PIB per capita.", ESTILO_TEXTO),
         ("• Perfil do município: um município de cada vez, escolhido no filtro Município.", ESTILO_TEXTO),
         ("• Sobre os dados: fontes, cobertura e regras de leitura.", ESTILO_TEXTO),
-        ("A página Comparação existe só no app Streamlit (decisão D35). Os filtros Região, Município e "
-         "Ano ficam no topo de cada página e valem para todas elas.",
+        ("A página Comparação existe só no app Streamlit. Os filtros Município, Região e Ano "
+         "ficam no topo de cada página e valem para todas elas (na Visão geral, o Município não "
+         "se aplica e fica oculto).",
          {"fontSize": "10pt", "color": TEXTO2, "fontStyle": "italic"}),
     ])
     p.y += 218
@@ -649,7 +652,7 @@ def populacao() -> Pagina:
     p.cartao("pop4_ano", MARGEM, p.y, 260, 88, "POP4 Estimativa no ano selecionado (exibição)",
              titulo="Estimativa no ano escolhido")
     p.texto("pop4_quebras", MARGEM, p.y + 96, 260, 120,
-            [("Marcações (C8):", {"fontWeight": "bold", "fontSize": "10pt", "color": TEXTO2}),
+            [("Marcações:", {"fontWeight": "bold", "fontSize": "10pt", "color": TEXTO2}),
              ("2013: quebra de série: nova projeção", {"fontSize": "10pt", "color": TEXTO2}),
              ("2018: revisão da projeção", {"fontSize": "10pt", "color": TEXTO2})])
     p.grafico("pop4", "lineChart", MARGEM + 276, p.y, W - 276, 400, ano_agr,
@@ -825,7 +828,7 @@ def perfil() -> Pagina:
               filtros=[filtro_valores(ano_p, [2010, 2022])])
     p.y += 408
     p.texto("per3_marcas", MARGEM, p.y, W, 28,
-            [("Marcações (C8): 2013: quebra de série: nova projeção · 2018: revisão da projeção",
+            [("Marcações: 2013: quebra de série: nova projeção · 2018: revisão da projeção",
               {"fontSize": "10pt", "color": TEXTO2})])
     p.y += 32
     p.texto_dinamico("per3_motivo", "PER3 Motivo 2012→2013", 36)
@@ -884,20 +887,9 @@ def sobre() -> Pagina:
     p.y += 308
 
     p.titulo_secao("SOB3", "Regras de leitura")
-    regras = [
-        ("Censo e estimativa são medidas diferentes (regra 2). Nunca aparecem na mesma série. "
-         + aviso("Aviso Censo oficial")),
-        "PIB é nominal (regra 3). " + aviso("Aviso PIB nominal") + " " + aviso("Aviso revisão do PIB"),
-        ("PIB per capita é o publicado (regra 4). " + aviso("Aviso PIB per capita") + " Não há per "
-         "capita de região ou do estado; a única estatística mostrada é a mediana entre os municípios. "
-         + aviso("Aviso denominador do per capita")),
-        "Ausência não é zero (regra 5). Valor ausente aparece como \"sem dado\" e não é interpolado.",
-        "Estimativa em três bases (regra 12). " + aviso("Aviso quebras da estimativa"),
-        "Dupla contagem em 2012 (regra 13). " + aviso("Aviso dupla contagem 2012"),
-        "Saltos do PIB em municípios pequenos. " + aviso("Aviso A1"),
-        "PIB municipal é distribuição do PIB estadual. " + aviso("Aviso distribuição do PIB"),
-        "Detalhes em docs/limitacoes.md e docs/dashboards.md no repositório.",
-    ]
+    # Uma frase por regra, de dashboard/textos.py (no PBIP atual, o link do repositório é um
+    # textRun com "url", editado direto no visual.json em 01/12/2026).
+    regras = [*textos.REGRAS_DE_LEITURA, textos.DETALHES_REGRAS]
     h = 30 * len(regras) + 16 * sum(len(r) > 170 for r in regras) + 16
     p.texto("sob3", MARGEM, p.y, W, h, [("• " + r, {"fontSize": "11pt", "color": TEXTO}) for r in regras])
     p.y += h + 8

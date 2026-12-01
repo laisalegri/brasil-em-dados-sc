@@ -32,7 +32,7 @@ A pergunta 5 do escopo (composição setorial) é extensão (decisão D10) e nã
 |---|---|---|
 | C1 | Totais de estado e de região vêm de `gold.agregado_regiao_ano`. O dashboard nunca soma municípios para obter um total, porque a soma de `pop_estimada` 2012 teria dupla contagem. | Regra 13 |
 | C2 | Participação no total do estado vem de `gold.participacao_estadual.participacao_percentual`. Participação regional (região ÷ estado) é calculada entre duas linhas de `agregado_regiao_ano` do mesmo indicador e ano. | Regra 13 |
-| C3 | Valores exibidos como vêm da GOLD (R$, pessoas, %). Abreviar ("R$ 513,4 bi") só na formatação do rótulo; nenhuma medida multiplica ou divide por potência de 10. No Power BI, usar unidades de exibição ou formato, nunca `/ 1e9` numa medida DAX. | Regra 11 |
+| C3 | Valores exibidos como vêm da GOLD (R$, pessoas, %). Abreviar ("R$ 513,4 bi") só na formatação do rótulo; nenhuma medida multiplica ou divide por potência de 10. No Power BI, usar formato, nunca `/ 1e9` numa medida DAX: nos gráficos, uma format string dinâmica escolhe "mil", "mi" ou "bi" (em minúsculas, como no Streamlit), e as unidades de exibição do visual ficam em "Nenhum"; "mi" e "bi" têm 1 casa nos rótulos e eixos (6,5 mi; 174,1 bi), e os eixos dos gráficos de linha de pessoas (POP4 e PER3a), que não começam em zero, têm 1 casa fixa, para não repetir rótulos; as tabelas de dados mostram o valor exato. | Regra 11 |
 | C4 | Ausência aparece como "sem dado" (ou o `motivo` da view), nunca como zero nem como barra vazia sem legenda. | Regra 5 |
 | C5 | Censo (`pop_censo`) e estimativa (`pop_estimada`) nunca na mesma série, linha ou coluna de tabela sem rótulo. Todo título ou eixo de população diz "Censo" ou "Estimativa". | Regra 2 |
 | C6 | Todo visual de PIB tem "nominal" ou "valores correntes" no título ou no eixo. | Regra 3 |
@@ -40,6 +40,7 @@ A pergunta 5 do escopo (composição setorial) é extensão (decisão D10) e nã
 | C8 | Série de `pop_estimada`: uma linha por `base_estimativa`, sem ligar pontos de bases diferentes, com marcações em 2013 ("quebra de série: nova projeção") e 2018 ("revisão da projeção"). | Regra 12 |
 | C9 | Rodapé de cada página: "Fonte: IBGE (SIDRA e API de Pesquisas), elaboração própria." | D31 |
 | C10 | No Power BI, toda coluna numérica do modelo fica com resumo padrão "Não resumir". Agregação só em medidas explícitas desta especificação. | Regra 4, C1 |
+| C11 | Cor do município escolhido, nos dois dashboards: laranja (POP1, ECO1, ECO3), com nota no Power BI ("Laranja: município escolhido." no POP1; legenda própria no ECO3). A Comparação usa uma cor por município, sem destaque. Exceção: no POP2, o laranja é perda de população, e o município escolhido fica verde, com a nota "Verde: município escolhido; laranja: perda de população; azul: ganho." | Revisão de 01/12/2026 |
 
 ## 3. Filtros globais
 
@@ -50,6 +51,8 @@ Três filtros valem para o app inteiro. No Streamlit, ficam na barra lateral e e
 | **Região intermediária** | as 7 de `gold.dim_municipio.nome_regiao_intermediaria`, mais "Santa Catarina (todas)" | Santa Catarina |
 | **Município** | os 295 de `gold.dim_municipio`, em ordem alfabética; a lista respeita a região escolhida | Florianópolis |
 | **Ano** | 2010 a 2023, seleção única | 2023 |
+
+**Posição dos filtros.** No Streamlit, a barra lateral mostra Região intermediária, Município e Ano, nessa ordem. No Power BI, os filtros ficam no topo de cada página, alinhados à direita, da esquerda para a direita: **Município · Região intermediária ("Região intermediária (Todos = SC)") · Ano**, com 8 px entre eles e as mesmas posições em todas as páginas. Na Visão geral, o filtro Município fica oculto, porque não muda nenhum visual da página, mas continua sincronizado com as outras; ali, Região e Ano ficam colados à direita. A Região restringe a lista de municípios nos dois dashboards.
 
 **O filtro de ano nunca troca o indicador de população.** Ele age sobre PIB, PIB per capita, participação no PIB e `pop_estimada`. Os visuais de Censo têm anos fixos (2010 e 2022) e não respondem ao filtro de ano. Num ano sem estimativa publicada (2010, 2022 e 2023), os visuais de `pop_estimada` mostram "sem estimativa publicada em AAAA" e não usam o Censo no lugar (limitações, seção 4). As séries temporais mostram o período inteiro e só destacam o ano escolhido.
 
@@ -97,9 +100,9 @@ Responde a P1 (população) e P2.
 | ID | Pergunta | View | Medida | Gráfico | Filtros | Aviso junto |
 |---|---|---|---|---|---|---|
 | POP1 | Quais municípios têm mais moradores? | `participacao_estadual` | `valor` e `participacao_percentual` de `pop_censo` no ano do seletor local (2010 ou 2022), os 15 maiores dentro da Região | Barras horizontais com rótulo de % do estado | Região; Município (destaque) | "Censo AAAA"; em 2010, os 2 municípios instalados em 2013 aparecem como "não instalado" (regra 6) |
-| POP2 | Quem mais ganhou e perdeu população entre os Censos? | `variacao_populacao_censo` | `variacao_absoluta` e `variacao_percentual`; seletor local entre absoluta e percentual; 10 maiores ganhos e 10 maiores perdas dentro da Região. Cartão auxiliar: municípios com `variacao_absoluta` > 0 e < 0 e mediana de `variacao_percentual` | Barras divergentes | Região; Município (destaque) | `motivo` dos 2 sem Censo 2010; Laguna: "queda pode vir do desmembramento de Pescaria Brava (NÃO CONFIRMADO)"; "Censo 2022 tem duas apurações" (limitações, seção 8) |
+| POP2 | Quem mais ganhou e perdeu população entre os Censos? | `variacao_populacao_censo` | `variacao_absoluta` e `variacao_percentual`; seletor local entre absoluta e percentual; 10 maiores ganhos e 10 maiores perdas dentro da Região. Cartão auxiliar: municípios com `variacao_absoluta` > 0 e < 0 e mediana de `variacao_percentual` | Barras divergentes | Região; Município (destaque) | Títulos por medida: "Maiores ganhos e perdas em %: N de M municípios perderam população entre os Censos 2010 e 2022" e "Maiores ganhos e perdas em pessoas entre os Censos 2010 e 2022"; `motivo` dos 2 sem Censo 2010; Laguna: "queda pode vir do desmembramento de Pescaria Brava (NÃO CONFIRMADO)"; "Censo 2022 tem duas apurações" (limitações, seção 8) |
 | POP3 | Que regiões cresceram mais entre os Censos? | `agregado_regiao_ano` | Por região intermediária: (`valor` 2022 − `valor` 2010) ÷ `valor` 2010 de `pop_censo` | Barras horizontais ordenadas | nenhum global | Região de Criciúma: "inclui os 2 municípios instalados em 2013; mesmo território só se a população deles estava em Laguna e Içara em 2010 (NÃO CONFIRMADO)" |
-| POP4 | Como a estimativa anual evoluiu? | `agregado_regiao_ano` | `valor` de `pop_estimada` por `ano` (2011–2021) e `base_estimativa`, nível conforme a Região | Linhas, uma por base, sem ligar bases; linhas verticais em 2013 e 2018 | Região; Ano (destaque) | Regra 12 (C8); em 2012, o `aviso` da view (regra 13: total sem 4212650 e 4220000); "a variação oficial é Censo 2010 × 2022" |
+| POP4 | Como a estimativa anual evoluiu? | `agregado_regiao_ano` | `valor` de `pop_estimada` por `ano` (2011–2021) e `base_estimativa`, nível conforme a Região | Linhas, uma por base, sem ligar bases; linhas verticais em 2013 e 2018 | Região; Ano (destaque) | Regra 12 (C8); em 2012, o `aviso` da view, na tabela como "Exclui Pescaria Brava e Balneário Rincão (regra 13)"; bases na tabela como "até 2012", "2013–2017" e "desde 2018"; variações entre bases numa linha por quebra (pares, com variação e motivo); "a variação oficial é Censo 2010 × 2022" |
 
 ### 4.3 Economia
 
@@ -118,9 +121,9 @@ Uma página por município, definida pelo filtro Município. Junta P1 a P4 para 
 
 | ID | Pergunta | View | Medida | Gráfico | Filtros | Aviso junto |
 |---|---|---|---|---|---|---|
-| PER1 | Qual o retrato do município? | `variacao_populacao_censo`, `participacao_estadual`, `painel_municipio_ano`, `dim_municipio` | Cartões: `pop_censo_2010`, `pop_censo_2022`, `variacao_percentual` (ou `motivo`); `pib_corrente_reais` e `pib_per_capita_reais` no Ano; posição no ranking de `pib_corrente` do Ano e de `pop_censo` 2022 (ordem de `valor` em `participacao_estadual`); regiões intermediária e imediata | Cartões | Município; Ano | C5, C6, C7; para 4212650 e 4220000: "instalado em 2013; sem dado antes disso" (regras 6 e 10) |
+| PER1 | Qual o retrato do município? | `variacao_populacao_censo`, `participacao_estadual`, `painel_municipio_ano`, `dim_municipio` | Cartões: `pop_censo_2010`, `pop_censo_2022`, `variacao_percentual` (ou `motivo`); `pib_corrente_reais` e `pib_per_capita_reais` no Ano; posição no ranking de `pib_corrente` do Ano e de `pop_censo` 2022 (ordem de `valor` em `participacao_estadual`); regiões intermediária e imediata | Cartões | Município; Ano | C5, C6, C7; para 4212650 e 4220000: "Município instalado em 2013: sem Censo 2010 e sem PIB antes de 2013. A estimativa de 2012 existe, mas fica fora do total estadual (dupla contagem, regra 13)." e "Variação entre os Censos não calculada: sem Censo 2010 (município instalado em 2013)." |
 | PER2 | Como o PIB nominal do município evoluiu? | `variacao_anual`, `painel_municipio_ano` | `pib_corrente_reais` por ano; rótulo com `variacao_percentual` de `variacao_anual` | Colunas por ano | Município; Ano (destaque) | Regra 3; se houver `abs(variacao_percentual) > 50`, a nota do alerta A1 aparece no visual |
-| PER3 | Como a população do município evoluiu? | `painel_municipio_ano` | Dois gráficos lado a lado: (a) `pop_estimada` por ano, uma linha por `base_estimativa`; (b) `pop_censo` 2010 e 2022 | (a) linhas com quebras; (b) duas colunas | Município; Ano (destaque em a) | Regra 12 (C8) em (a); regra 2: títulos "Estimativa" e "Censo", gráficos separados; `aviso` de 2012 nos 2 municípios novos (regra 13) |
+| PER3 | Como a população do município evoluiu? | `painel_municipio_ano` | Dois gráficos lado a lado: (a) `pop_estimada` por ano, uma linha por `base_estimativa`; (b) `pop_censo` 2010 e 2022 | (a) linhas com quebras; (b) duas colunas | Município; Ano (destaque em a) | Regra 12 (C8) em (a); regra 2: títulos "Estimativa" e "Censo", gráficos separados; nos 2 municípios novos, "2012: o total estadual exclui Pescaria Brava (4212650) e Balneário Rincão (4220000), em dupla contagem com o município de origem (regra 13)." e "Variação 2012→2013 não calculada: quebra de série (nova projeção por UF, regra 12)." |
 | PER4 | Como o PIB per capita evoluiu? | `painel_municipio_ano` | `pib_per_capita_reais` por ano | Linha | Município; Ano (destaque) | C7 (regra 4); "o denominador muda conforme o ano: estimativa até 2021, 1ª apuração do Censo em 2022 e relação da população enviada ao TCU em 2023" (limitações, seção 9) |
 | PER5 | O município ganhou ou perdeu peso no PIB do estado? | `participacao_estadual` | `participacao_percentual` de `pib_corrente` por ano | Linha | Município; Ano (destaque) | "Razão no mesmo ano; não depende da inflação geral" |
 
@@ -141,9 +144,9 @@ Para quem quer saber de onde vêm os números e o que eles não dizem.
 
 | ID | Conteúdo | View | Medida | Formato |
 |---|---|---|---|---|
-| SOB1 | Fontes e séries | `grade_indicador_municipio_ano` | Por `cod_serie`: `fonte`, `codigo_indicador`, `tipo_medida`, `unidade`, anos (mín. e máx.) e `max(data_coleta)` | Tabela |
+| SOB1 | Fontes e séries | `grade_indicador_municipio_ano` | Por `cod_serie`: nome legível da série ("Censo 2010 — SIDRA 1378"), código, `fonte`, `codigo_indicador`, `tipo_medida`, `unidade`, anos ("2010" quando há um só; "2010–2023" quando há vários) e `max(data_coleta)` | Tabela |
 | SOB2 | Cobertura | `grade_indicador_municipio_ano` | Contagem por `codigo_indicador` e `status` (`com_valor`, `municipio_nao_instalado`, `sem_dado`) | Tabela |
-| SOB3 | Regras de leitura | — | Texto fixo com as regras 2, 3, 4, 5, 12 e 13, o alerta A1 e o link para `docs/limitacoes.md` | Texto |
+| SOB3 | Regras de leitura | — | Texto fixo, uma frase por item: regras 2, 3, 4, 5, 12 e 13, o alerta A1, a distribuição do PIB municipal e o link do repositório no GitHub | Texto |
 
 O texto de SOB3 é o único texto fixo do app, porque não traz números.
 

@@ -2,6 +2,17 @@
 
 Decisões de projeto, da mais recente para a mais antiga. Cada entrada registra o que foi decidido, por quê e o que fica de fora.
 
+## 2026-12-01 — Revisão dos textos e do formato dos dashboards
+
+- **Decisão:** depois da revisão das seis páginas do Power BI publicado e do app, os textos para o visitante e o formato dos rótulos foram ajustados, sem mudar dados, regras nem R01–R15.
+  - **Textos (Power BI e Streamlit, de `dashboard/textos.py`):** o aviso dos municípios instalados em 2013 deixa de dizer "sem dado antes disso", que contradizia a estimativa de 2012; os avisos da GOLD de 2012 e da quebra 2012→2013 aparecem reescritos para o visitante (o texto das views não muda); os dois gráficos do POP2 têm títulos próprios; o título do VG4 diz os dois anos (o PIB é o do mesmo ano do Censo, como na especificação); as regras de leitura ficam com uma frase por item e o link do repositório; as tabelas mostram as bases, o aviso de 2012, os motivos e os nomes das séries em texto legível.
+  - **Formato (Power BI):** os rótulos dos gráficos usam "mil", "mi" e "bi" em minúsculas por format string dinâmica (nível de compatibilidade 1606), com as unidades de exibição em "Nenhum". Onde o gráfico e a tabela usavam a mesma medida, o gráfico ganhou uma cópia "(gráfico)", e a tabela continua com o valor exato.
+  - **Cor do município escolhido:** laranja em todo o relatório; no POP2, onde o laranja é perda, o município escolhido fica verde. Cada visual tem a nota das cores (`docs/dashboards.md`, C11).
+  - **Jargão interno:** "(C8)" e "(decisão D35)" saem das páginas.
+- **Por quê:** textos com código interno, avisos que se contradiziam e unidades com maiúscula ("Mi", "Bi") atrapalhavam a leitura de quem não conhece o projeto.
+- **Consequência:** as edições do PBIR seguiram a D35 (Desktop fechado, só os visuais envolvidos, sem rodar o `gerar_pbir.py`). As medidas de texto e os formatos são escritos pelo `ajustar_medidas_tmdl.py` a partir de `textos.py`, e os testes conferem que os dois dashboards dizem o mesmo. O verificador do PBIR passou a tratar `formatStringDefinition` como medida numérica.
+  - **TMDL:** `formatStringDefinition` é objeto filho da medida e vem depois de todas as propriedades, separado por uma linha em branco. A primeira versão o gravava antes de `displayFolder`, e o Desktop recusou o PBIP ("Invalid indentation"). A forma corrigida é idêntica à que o serializador da Microsoft grava (conferido pelo Power BI Modeling MCP, que carrega a pasta TMDL sem o Desktop), e o verificador do PBIR passou a acusar propriedade depois de objeto filho.
+
 ## 2026-12-01 — D41/D42: tabela de anos esperados por série
 
 - **Decisão:** a tabela `silver.ano_esperado_serie` (`cod_serie`, `ano`) guarda os anos que cada série deve ter. Ela é criada por `sql/ddl/05_ano_esperado_serie.sql` e preenchida pelo `python -m brasil_em_dados.load dimensoes`.

@@ -17,6 +17,21 @@
           "projections": [
             {
               "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "SOB1 Série (nome)"
+                }
+              },
+              "queryRef": "Medidas.SOB1 Série (nome)",
+              "nativeQueryRef": "SOB1 Série (nome)",
+              "displayName": "Série"
+            },
+            {
+              "field": {
                 "Column": {
                   "Expression": {
                     "SourceRef": {
@@ -28,7 +43,7 @@
               },
               "queryRef": "gold grade_indicador_municipio_ano.cod_serie",
               "nativeQueryRef": "cod_serie",
-              "displayName": "Série"
+              "displayName": "Código da série"
             },
             {
               "field": {
@@ -187,13 +202,13 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "237.00000300614735D"
+                  "Value": "330D"
                 }
               }
             }
           },
           "selector": {
-            "metadata": "Medidas.SOB1 Última coleta"
+            "metadata": "Medidas.SOB1 Série (nome)"
           }
         },
         {
@@ -201,13 +216,13 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "117.87945178931172D"
+                  "Value": "160D"
                 }
               }
             }
           },
           "selector": {
-            "metadata": "Medidas.SOB1 Anos"
+            "metadata": "gold grade_indicador_municipio_ano.cod_serie"
           }
         },
         {
@@ -215,49 +230,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "146.75007987030017D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "gold grade_indicador_municipio_ano.unidade"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "179.2806064495498D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "gold grade_indicador_municipio_ano.tipo_medida"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "141.2499724626725D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "gold grade_indicador_municipio_ano.codigo_indicador"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "150.99999781449645D"
+                  "Value": "110D"
                 }
               }
             }
@@ -271,13 +244,69 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "174.0000033618738D"
+                  "Value": "140D"
                 }
               }
             }
           },
           "selector": {
-            "metadata": "gold grade_indicador_municipio_ano.cod_serie"
+            "metadata": "gold grade_indicador_municipio_ano.codigo_indicador"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "120D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "gold grade_indicador_municipio_ano.tipo_medida"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "90D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "gold grade_indicador_municipio_ano.unidade"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "100D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Medidas.SOB1 Anos"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "120D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Medidas.SOB1 Última coleta"
           }
         }
       ]

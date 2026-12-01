@@ -39,7 +39,7 @@ ui.metricas([
      t.posicao_texto(c.posicao(part_pop, f.cod_municipio), int(part_pop["valor"].notna().sum()))),
 ])
 if not t.ausente(censo["motivo"]):
-    st.caption(f"Variação entre os Censos: {censo['motivo']}.")
+    st.caption(t.motivo_variacao_censo(censo["motivo"], municipio["ano_instalacao"]))
 pib_ano = c.valor_no_ano(serie, f.ano, "pib_corrente_reais")
 part_pib = dados.participacao("pib_corrente", f.ano)
 ui.metricas([
@@ -99,13 +99,13 @@ ui.avisos(t.AVISO_QUEBRAS, t.AVISO_CENSO_OFICIAL)
 var_est = dados.variacao_anual("pop_estimada")
 quebra = var_est[(var_est["cod_municipio"] == f.cod_municipio) & (var_est["ano"] == 2013)]
 if not quebra.empty and not t.ausente(quebra["motivo"].iloc[0]):
-    st.caption(f"Variação 2012→2013: {quebra['motivo'].iloc[0]}.")
-for aviso in serie["aviso"].dropna().unique():
-    ui.avisos(f"2012: {aviso}. {t.AVISO_DUPLA_CONTAGEM}")
+    st.caption(t.MOTIVO_QUEBRA_2013)
+if serie["aviso"].notna().any():  # só os 2 municípios novos, em 2012 (regra 13)
+    ui.avisos(t.AVISO_2012_MUNICIPIO)
 ui.tabela_dados("PER3", pd.DataFrame({
     "Ano": serie["ano"],
     "Estimativa": t.coluna(serie["pop_estimada"], t.inteiro),
-    "Base da estimativa": serie["base_estimativa"].fillna(""),
+    "Base da estimativa": serie["base_estimativa"].map(t.ROTULOS_BASE_TABELA).fillna(""),
     "Censo": t.coluna(serie["pop_censo"], t.inteiro),
 }))
 
