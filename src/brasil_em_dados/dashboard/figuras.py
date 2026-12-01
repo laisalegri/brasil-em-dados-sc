@@ -9,6 +9,7 @@ Regra 11: os valores entram como vêm da GOLD; só o texto dos rótulos e dos ti
 """
 
 import math
+import textwrap
 from collections.abc import Callable, Mapping, Sequence
 
 import pandas as pd
@@ -68,24 +69,71 @@ def _eixo_valores(fig: go.Figure, eixo: str, valores: Sequence[float | None], ti
 RECUO_RODAPE = 62
 
 
+# Topo do gráfico, de cima para baixo: título, legenda, faixa das marcações e área do gráfico.
+# O plotly não quebra o título nem reserva espaço para a legenda: sem isso, num gráfico estreito
+# (meia largura, como no Perfil) a legenda sobe para cima do título e o título é cortado.
+TOPO_MINIMO = 70
+LINHA_TITULO = 22
+LINHA_LEGENDA = 22
+CARACTERES_TITULO_ESTREITO = 56
+CARACTERES_RODAPE_ESTREITO = 52  # a nota começa na borda da área de desenho (depois do eixo Y)
+
+
+def _linhas_de_legenda(fig: go.Figure, estreito: bool) -> int:
+    """Linhas que a legenda ocupa: nenhuma com uma série só; uma por série se estreito."""
+    series = sum(1 for tr in fig.data if tr.showlegend is not False and tr.name)
+    if series < 2:
+        return 0
+    return series if estreito else 1
+
+
 def _finalizar(fig: go.Figure, titulo: str, fonte: str, nota: str | None,
-               altura: int = ALTURA) -> go.Figure:
-    """Título, rodapé de fonte, paleta e separadores pt-BR (',' decimal, '.' milhar)."""
-    rodape = texto_fonte(fonte, nota).replace("\n", "<br>")
-    linhas = rodape.count("<br>") + 1
+               altura: int = ALTURA, estreito: bool = False, faixa_marcacoes: int = 0) -> go.Figure:
+    """Título, legenda, rodapé de fonte, paleta e separadores pt-BR (',' decimal, '.' milhar).
+
+    `estreito`: gráfico em meia largura (título e nota de fonte quebrados em linhas, legenda
+    vertical).
+    `faixa_marcacoes`: altura (px) reservada entre a legenda e o gráfico para anotações no topo.
+    """
+    partes = texto_fonte(fonte, nota).split("\n")
+    if estreito:  # a nota de fonte também seria cortada à direita
+        partes = [linha for parte in partes for linha in textwrap.wrap(parte, CARACTERES_RODAPE_ESTREITO)]
+    rodape = "<br>".join(partes)
+    linhas = len(partes)
+    texto_titulo = ("<br>".join(textwrap.wrap(titulo, CARACTERES_TITULO_ESTREITO)) if estreito
+                    else titulo)
+    topo = max(TOPO_MINIMO, 30 + LINHA_TITULO * (texto_titulo.count("<br>") + 1)
+               + LINHA_LEGENDA * _linhas_de_legenda(fig, estreito) + faixa_marcacoes)
+    base = RECUO_RODAPE + 15 + 18 * linhas
+    altura_total = altura + 18 * linhas + (topo - TOPO_MINIMO)  # a área do gráfico não encolhe
+    area = altura_total - topo - base
     fig.update_layout(
-        title={"text": titulo, "x": 0, "xanchor": "left", "font": {"size": 16}},
-        height=altura + 18 * linhas,
-        margin={"l": 10, "r": 20, "t": 70, "b": RECUO_RODAPE + 15 + 18 * linhas},
+        title={"text": texto_titulo, "x": 0, "xanchor": "left", "yref": "container", "y": 1,
+               "yanchor": "top", "pad": {"t": 12}, "font": {"size": 16}},
+        height=altura_total,
+        margin={"l": 10, "r": 20, "t": topo, "b": base},
         paper_bgcolor=PALETA["fundo"], plot_bgcolor=PALETA["fundo"],
         font={"color": PALETA["texto"]},
         separators=",.",
-        legend={"orientation": "h", "yanchor": "bottom", "y": 1.0, "x": 0, "title_text": ""},
+        legend={"orientation": "v" if estreito else "h", "yanchor": "bottom",
+                "y": 1.0 + faixa_marcacoes / area, "x": 0, "title_text": ""},
     )
     fig.add_annotation(text=rodape, xref="paper", yref="paper", x=0, y=0, xanchor="left",
                        yanchor="top", yshift=-RECUO_RODAPE, showarrow=False, align="left",
                        font={"size": 11, "color": PALETA["texto_secundario"]})
     return fig
+
+
+def alinhar_topos(*figuras: go.Figure) -> tuple[go.Figure, ...]:
+    """Gráficos lado a lado com o mesmo topo: a área de desenho começa na mesma altura.
+
+    Aumenta a margem de cima (e a altura) dos menores; a área de desenho não muda, então a
+    legenda e as marcações continuam no lugar.
+    """
+    topo = max(fig.layout.margin.t for fig in figuras)
+    for fig in figuras:
+        fig.update_layout(height=fig.layout.height + topo - fig.layout.margin.t, margin={"t": topo})
+    return figuras
 
 
 def _marcar_ausentes(fig: go.Figure, posicoes: Sequence[object], valores: Sequence[float | None],
@@ -136,8 +184,9 @@ def barras_horizontais(rotulos: Sequence[str], valores: Sequence[object], *, tit
 
 def colunas_anuais(anos: Sequence[int], valores: Sequence[object], *, titulo: str,
                    rotulo_eixo: str, fonte: str, formatar: Formatador,
-                   ano_destaque: int | None = None, nota: str | None = None) -> go.Figure:
-    """Série anual em colunas; o ano do filtro em contraste."""
+                   ano_destaque: int | None = None, nota: str | None = None,
+                   estreito: bool = False) -> go.Figure:
+    """Série anual em colunas; o ano do filtro em contraste. `estreito`: meia largura."""
     vals = _floats(valores)
     anos = [int(a) for a in anos]
     fig = go.Figure(go.Bar(
@@ -148,15 +197,21 @@ def colunas_anuais(anos: Sequence[int], valores: Sequence[object], *, titulo: st
     fig.update_xaxes(tickmode="array", tickvals=anos, title_text="Ano")
     _marcar_ausentes(fig, anos, vals, horizontal=False)
     _eixo_valores(fig, "y", vals, rotulo_eixo, formatar)
-    return _finalizar(fig, titulo, fonte, nota)
+    return _finalizar(fig, titulo, fonte, nota, estreito=estreito)
+
+
+FAIXA_MARCACOES = 22  # px acima do gráfico para as marcações das quebras (C8), numa linha
+LINHA_MARCACAO = 18   # no gráfico estreito, cada marcação tem a sua linha (não se encostam)
 
 
 def linhas_por_base(dados: pd.DataFrame, *, titulo: str, rotulo_eixo: str, fonte: str,
                     formatar: Formatador, ano_destaque: int | None = None,
-                    nota: str | None = None) -> go.Figure:
+                    nota: str | None = None, estreito: bool = False) -> go.Figure:
     """Estimativa (regra 12): uma linha por base_estimativa, sem ligar bases, com as quebras.
 
-    `dados` tem as colunas ano, valor e base_estimativa.
+    `dados` tem as colunas ano, valor e base_estimativa. As marcações (C8) ficam numa faixa
+    acima do gráfico, cada uma à direita da sua linha (sobre a base que começa ali), para não se
+    sobreporem nem cobrirem os pontos. `estreito`: meia largura (ver _finalizar).
     """
     if dados["base_estimativa"].isna().any():
         raise ValueError("Toda linha da estimativa precisa de base_estimativa (regra 12).")
@@ -171,15 +226,22 @@ def linhas_por_base(dados: pd.DataFrame, *, titulo: str, rotulo_eixo: str, fonte
             name=ROTULOS_BASES.get(base, base), line={"color": CORES_BASES.get(base)},
             text=[formatar(v) if v is not None else "" for v in vals],
             hovertemplate="%{x}: %{text}<extra>%{fullData.name}</extra>"))
-    for ano, texto in QUEBRAS_ESTIMATIVA.items():
-        fig.add_vline(x=ano - 0.5, line_dash="dot", line_color=PALETA["texto_secundario"],
-                      annotation_text=f"{ano}: {texto}", annotation_position="top left")
+    quebras = list(QUEBRAS_ESTIMATIVA.items())
+    for posicao, (ano, texto) in enumerate(quebras):
+        fig.add_vline(x=ano - 0.5, line_dash="dot", line_color=PALETA["texto_secundario"])
+        # Estreito: a primeira marcação fica na linha de cima da faixa, a última na de baixo.
+        linha = len(quebras) - 1 - posicao if estreito else 0
+        fig.add_annotation(text=f"{ano}: {texto}", x=ano - 0.5, xref="x", y=1, yref="paper",
+                           xanchor="left", yanchor="bottom", xshift=3,
+                           yshift=LINHA_MARCACAO * linha, showarrow=False,
+                           font={"size": 11, "color": PALETA["texto_secundario"]})
+    faixa = FAIXA_MARCACOES + (LINHA_MARCACAO * (len(quebras) - 1) if estreito else 0)
     if ano_destaque is not None and ano_destaque in set(dados["ano"]):
         fig.add_vline(x=ano_destaque, line_color=PALETA["contraste"], line_width=1)
     fig.update_xaxes(tickmode="array", tickvals=sorted(int(a) for a in dados["ano"].unique()),
                      title_text="Ano")
     _eixo_valores(fig, "y", todos, rotulo_eixo, formatar, incluir_zero=False)
-    return _finalizar(fig, titulo, fonte, nota)
+    return _finalizar(fig, titulo, fonte, nota, estreito=estreito, faixa_marcacoes=faixa)
 
 
 def halteres(rotulos: Sequence[str], inicio: Sequence[object], fim: Sequence[object], *,

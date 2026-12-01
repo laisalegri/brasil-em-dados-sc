@@ -80,21 +80,25 @@ ui.tabela_dados("PER2", pd.DataFrame({
 ui.visual("PER3", "Como a população do município evoluiu?")
 estimativa = (serie.dropna(subset=["pop_estimada"])
               .rename(columns={"pop_estimada": "valor"})[["ano", "valor", "base_estimativa"]])
-coluna_a, coluna_b = st.columns(2)
-with coluna_a:
-    ui.grafico(figuras.linhas_por_base(
+# Meia largura (estreito=True): título em linhas, legenda vertical; topos alinhados.
+fig_estimativa, fig_censo = figuras.alinhar_topos(
+    figuras.linhas_por_base(
         estimativa,
         titulo=t.titulo_estimativa(t.de_municipio(f.nome_municipio), int(estimativa["ano"].iloc[0]),
                                    estimativa["valor"].iloc[0], int(estimativa["ano"].iloc[-1]),
                                    estimativa["valor"].iloc[-1]),
         rotulo_eixo="População estimada (pessoas)", fonte=t.FONTE_ESTIMATIVA,
-        formatar=t.formatar_habitantes, ano_destaque=f.ano))
-with coluna_b:
-    ui.grafico(figuras.colunas_anuais(
+        formatar=t.formatar_habitantes, ano_destaque=f.ano, estreito=True),
+    figuras.colunas_anuais(
         list(t.ANOS_CENSO), [censo["pop_censo_2010"], censo["pop_censo_2022"]],
         titulo=t.titulo_censos(f.nome_municipio, censo["pop_censo_2010"], censo["pop_censo_2022"]),
         rotulo_eixo="População (Censo, pessoas)", fonte=t.FONTE_CENSOS,
-        formatar=t.formatar_habitantes))
+        formatar=t.formatar_habitantes, estreito=True))
+coluna_a, coluna_b = st.columns(2)
+with coluna_a:
+    ui.grafico(fig_estimativa)
+with coluna_b:
+    ui.grafico(fig_censo)
 ui.avisos(t.AVISO_QUEBRAS, t.AVISO_CENSO_OFICIAL)
 var_est = dados.variacao_anual("pop_estimada")
 quebra = var_est[(var_est["cod_municipio"] == f.cod_municipio) & (var_est["ano"] == 2013)]

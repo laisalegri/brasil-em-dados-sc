@@ -168,3 +168,62 @@ def test_barras_agrupadas_uma_serie_por_cor_e_sem_dado_no_rotulo(horizontal):
     assert list(valores) == [3.57, None]
     assert fig.data[0].orientation == ("h" if horizontal else "v")
     assert fig.layout.barmode == "group"
+
+
+# -- gráficos em meia largura (PER3; conferência do app publicado em 01/12/2026) -----------------
+
+TITULO_LONGO = ("Estimativa de população de Florianópolis: 427,3 mil em 2011 e 516,5 mil em 2021, "
+                "em três bases")
+ESTIMATIVA = pd.DataFrame({
+    "ano": [2011, 2012, 2013, 2017, 2018, 2021],
+    "valor": [427.0, 433.0, 453.0, 485.0, 492.0, 516.0],
+    "base_estimativa": ["ate_2012", "ate_2012", "2013_2017", "2013_2017", "desde_2018", "desde_2018"],
+})
+
+
+def _area(fig) -> float:
+    return fig.layout.height - fig.layout.margin.t - fig.layout.margin.b
+
+
+def test_grafico_estreito_quebra_o_titulo_e_poe_a_legenda_na_vertical():
+    estreito = figuras.linhas_por_base(ESTIMATIVA, titulo=TITULO_LONGO, rotulo_eixo="y",
+                                       fonte=FONTE, formatar=str, estreito=True)
+    largo = figuras.linhas_por_base(ESTIMATIVA, titulo=TITULO_LONGO, rotulo_eixo="y",
+                                    fonte=FONTE, formatar=str)
+    linhas = estreito.layout.title.text.split("<br>")
+    assert len(linhas) >= 2 and all(len(l) <= figuras.CARACTERES_TITULO_ESTREITO for l in linhas)
+    assert " ".join(linhas) == TITULO_LONGO  # só quebra, nada some
+    assert largo.layout.title.text == TITULO_LONGO
+    assert estreito.layout.legend.orientation == "v" and largo.layout.legend.orientation == "h"
+    # Topo com espaço para título, 3 linhas de legenda e a faixa das marcações; área igual.
+    faixa = figuras.FAIXA_MARCACOES + figuras.LINHA_MARCACAO  # duas marcações, uma por linha
+    esperado = 30 + figuras.LINHA_TITULO * len(linhas) + figuras.LINHA_LEGENDA * 3 + faixa
+    assert estreito.layout.margin.t == esperado
+    assert _area(estreito) == _area(largo)
+
+
+def test_marcacoes_das_quebras_ficam_acima_do_grafico_a_direita_da_linha():
+    fig = figuras.linhas_por_base(ESTIMATIVA, titulo="x", rotulo_eixo="y", fonte=FONTE,
+                                  formatar=str, estreito=True)
+    marcacoes = [a for a in fig.layout.annotations if a.text[:4] in ("2013", "2018")]
+    # Cada uma à direita da sua linha; no estreito, 2013 na linha de cima e 2018 na de baixo.
+    assert [(a.x, a.xanchor, a.y, a.yref, a.yanchor, a.yshift) for a in marcacoes] == [
+        (2012.5, "left", 1, "paper", "bottom", figuras.LINHA_MARCACAO),
+        (2017.5, "left", 1, "paper", "bottom", 0)]
+    # A legenda fica acima da faixa das marcações (não as cobre).
+    faixa = figuras.FAIXA_MARCACOES + figuras.LINHA_MARCACAO
+    assert fig.layout.legend.y == pytest.approx(1 + faixa / _area(fig))
+    largo = figuras.linhas_por_base(ESTIMATIVA, titulo="x", rotulo_eixo="y", fonte=FONTE,
+                                    formatar=str)
+    assert {a.yshift for a in largo.layout.annotations if a.text[:4] in ("2013", "2018")} == {0}
+
+
+def test_alinhar_topos_iguala_a_margem_sem_mudar_a_area():
+    estimativa = figuras.linhas_por_base(ESTIMATIVA, titulo=TITULO_LONGO, rotulo_eixo="y",
+                                         fonte=FONTE, formatar=str, estreito=True)
+    censo = figuras.colunas_anuais([2010, 2022], [421240, 537211], titulo="Censo", rotulo_eixo="y",
+                                   fonte=FONTE, formatar=str, estreito=True)
+    areas = (_area(estimativa), _area(censo))
+    figuras.alinhar_topos(estimativa, censo)
+    assert estimativa.layout.margin.t == censo.layout.margin.t
+    assert (_area(estimativa), _area(censo)) == areas
