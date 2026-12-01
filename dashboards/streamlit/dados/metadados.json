@@ -1,0 +1,15 @@
+{
+  "exportado_em": "2026-11-30T22:23:42-03:00",
+  "commit": "488eda1c5bafaaeb5cd188aa5594e4c1f4321734",
+  "alteracoes_locais": false,
+  "ultima_coleta": "2026-11-14T20:38:05.461000-03:00",
+  "linhas": {
+    "agregado_regiao_ano": 864,
+    "dim_municipio": 295,
+    "grade_indicador_municipio_ano": 12095,
+    "painel_municipio_ano": 4130,
+    "participacao_estadual": 7965,
+    "variacao_anual": 6785,
+    "variacao_populacao_censo": 295
+  }
+}
