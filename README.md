@@ -260,7 +260,7 @@ Usei o Claude Code como assistente principal e criei agentes especializados para
 | `revisor-de-qualidade-de-dados` | Audita o banco com um usuário somente leitura e propõe testes de qualidade |
 | `documentador` | Mantém README, metodologia, limitações e dicionário coerentes com o código |
 | `especialista-power-bi` | Constrói o relatório Power BI a partir da especificação e do app Streamlit |
-| Agente de verificação (Claude Agent SDK) | Roda o pipeline e os testes, consulta o banco só para leitura e escreve um relatório |
+| Agente de verificação (Claude Agent SDK) | O executor roda o pipeline e os testes; o agente lê os resultados, consulta o banco só para leitura e escreve um relatório |
 
 Integrações via MCP (Model Context Protocol):
 

@@ -1,6 +1,7 @@
 """Consultas da análise: cada função lê um arquivo de sql/analise/ e devolve um DataFrame.
 
-Só views do schema gold; conexão como bed_readonly (engine_readonly) e transação READ ONLY.
+Só views do schema gold; conexão como bed_readonly (engine_readonly) e transação READ ONLY, ou a
+GOLD exportada em Parquet (fonte_parquet.FonteParquet), com os mesmos arquivos SQL.
 """
 
 import re
@@ -11,6 +12,7 @@ from sqlalchemy import Engine, text
 
 from brasil_em_dados.config import PASTA_CONSULTAS_ANALISE
 from brasil_em_dados.db import transacao_somente_leitura
+from brasil_em_dados.fonte_parquet import FonteParquet
 
 _NOME = re.compile(r"^[a-z][a-z0-9_]*$")
 _ORIGEM = re.compile(r"\b(?:FROM|JOIN)\s+([A-Za-z_]\w*)(\.)?", re.IGNORECASE)
@@ -45,10 +47,16 @@ def ler_sql(nome: str, pasta: Path = PASTA_CONSULTAS_ANALISE) -> str:
     return sql
 
 
-def consultar(engine: Engine, nome: str, **parametros: object) -> pd.DataFrame:
-    """Roda a consulta `nome` com parâmetros nomeados (:parametro) e devolve um DataFrame."""
+def consultar(engine: Engine | FonteParquet, nome: str, **parametros: object) -> pd.DataFrame:
+    """Roda a consulta `nome` com parâmetros nomeados (:parametro) e devolve um DataFrame.
+
+    `engine` é o PostgreSQL (bed_readonly) ou a GOLD exportada em Parquet (D40): o mesmo SQL.
+    """
+    sql = ler_sql(nome)
+    if isinstance(engine, FonteParquet):
+        return engine.consultar(sql, parametros)
     with transacao_somente_leitura(engine) as conexao:
-        return pd.read_sql(text(ler_sql(nome)), conexao, params=parametros)
+        return pd.read_sql(text(sql), conexao, params=parametros)
 
 
 def _exigir(valor: str, permitidos: tuple[str, ...], rotulo: str) -> None:

@@ -1,5 +1,7 @@
 # Ambiente e segredos
 .env
+.streamlit/secrets.toml
+dashboards/streamlit/.streamlit/secrets.toml
 .venv/
 venv/
 env/
@@ -24,6 +26,9 @@ data/processed/*
 # Controle de execução e logs (gerados pelo pipeline; não versionar)
 data/controle/
 logs/
+
+# Pasta temporária do exportador da GOLD (os Parquet e o metadados.json SÃO versionados, D40)
+dashboards/streamlit/dados/.exportando_*
 
 # Relatórios gerados pelo agente de verificação
 reports/*

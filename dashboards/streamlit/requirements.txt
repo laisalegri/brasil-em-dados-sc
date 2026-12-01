@@ -1,0 +1,14 @@
+# Dependências do app Streamlit publicado no Streamlit Community Cloud (D40).
+# O Community Cloud usa este arquivo, que está na pasta do app, e não o requirements.txt da raiz:
+# o app roda no modo Parquet (BED_FONTE = "parquet"), sem PostgreSQL, Jupyter, pytest nem o
+# agente de verificação. As versões são as mesmas do requirements.txt da raiz.
+streamlit==1.67.0
+plotly==7.1.0
+pandas==3.1.1
+duckdb==2.0.1
+# sqlalchemy e python-dotenv: importados por brasil_em_dados.db e analise.consultas (o modo
+# Parquet não cria engine nem lê o .env, mas os módulos são os mesmos do modo PostgreSQL).
+sqlalchemy==2.1.8
+python-dotenv==1.2.4
+# matplotlib: analise.graficos (paleta e formatadores dos gráficos) é compartilhado com a EDA.
+matplotlib==3.11.2

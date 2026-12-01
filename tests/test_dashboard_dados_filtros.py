@@ -8,12 +8,14 @@ from sqlalchemy.exc import OperationalError
 
 from brasil_em_dados import db
 from brasil_em_dados.dashboard import dados, filtros
+from brasil_em_dados.fonte_parquet import ErroFonteParquet
 
 SEGREDO = "postgresql+psycopg://usuario_x:senha_x@host_x:5432/banco_x"
 
 
 @pytest.fixture
 def sem_engine(monkeypatch):
+    monkeypatch.delenv(dados.VARIAVEL_FONTE, raising=False)  # modo PostgreSQL (padrão)
     monkeypatch.setattr(dados, "_engine", lambda: "engine")
 
 
@@ -97,3 +99,59 @@ def test_log_traz_o_sqlstate_e_nenhum_detalhe_da_conexao(sem_engine, caplog, cod
     assert no_log in caplog.text and "OperationalError" in caplog.text
     for detalhe in ("usuario_x", "senha_x", "host_x", "banco_x"):
         assert detalhe not in caplog.text
+
+
+# -- fonte: PostgreSQL ou Parquet (D40) -----------------------------------------------------------
+
+@pytest.mark.parametrize("valor, esperado", [
+    (None, dados.POSTGRES), ("postgres", dados.POSTGRES), ("parquet", dados.PARQUET),
+    (" Parquet ", dados.PARQUET),
+])
+def test_fonte_configurada(monkeypatch, valor, esperado):
+    if valor is None:
+        monkeypatch.delenv(dados.VARIAVEL_FONTE, raising=False)
+    else:
+        monkeypatch.setenv(dados.VARIAVEL_FONTE, valor)
+    assert dados.fonte_configurada() == esperado
+
+
+def test_fonte_invalida_vira_erro_dados(monkeypatch):
+    monkeypatch.setenv(dados.VARIAVEL_FONTE, "mysql")
+    with pytest.raises(dados.ErroDados) as erro:
+        dados.fonte_configurada()
+    assert str(erro.value) == dados.MENSAGEM_FONTE_INVALIDA
+
+
+@pytest.fixture
+def modo_parquet(monkeypatch):
+    """BED_FONTE=parquet, com o banco e o .env proibidos: qualquer uso faz o teste falhar."""
+    def proibido(*args, **kwargs):
+        raise AssertionError("o modo Parquet não pode usar o banco nem o .env")
+
+    monkeypatch.setenv(dados.VARIAVEL_FONTE, dados.PARQUET)
+    monkeypatch.setattr(dados, "_engine", proibido)
+    monkeypatch.setattr(db, "engine_readonly", proibido)
+    monkeypatch.setattr(db, "ler_ambiente", proibido)
+
+
+def test_modo_parquet_le_os_arquivos_sem_tocar_no_banco(modo_parquet):
+    from brasil_em_dados.analise import consultas
+
+    municipios = dados.ler(consultas.municipios)
+    assert len(municipios) == 295 and "dashboards/streamlit/dados" in dados.MENSAGEM_ERRO_PARQUET
+
+
+def test_falha_nos_parquet_vira_erro_dados_proprio(modo_parquet, monkeypatch):
+    def falhar():
+        raise ErroFonteParquet("Arquivos exportados ausentes: dim_municipio")
+
+    monkeypatch.setattr(dados, "_fonte_parquet", falhar)
+    with pytest.raises(dados.ErroDados) as erro:
+        dados.ler(lambda fonte: None)
+    assert str(erro.value) == dados.MENSAGEM_ERRO_PARQUET
+
+
+def test_nota_da_exportacao_so_no_modo_parquet(monkeypatch, modo_parquet):
+    assert dados.nota_exportacao().startswith("Dados exportados em ")
+    monkeypatch.setenv(dados.VARIAVEL_FONTE, dados.POSTGRES)
+    assert dados.nota_exportacao() == ""

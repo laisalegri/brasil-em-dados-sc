@@ -4,7 +4,9 @@ Os formatadores só produzem texto (regra 11): o valor exibido é o da GOLD. Val
 como "sem dado", nunca como zero (regra 5).
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from datetime import datetime
+from typing import Any
 
 import pandas as pd
 
@@ -28,6 +30,30 @@ ROTULO_MEDIANA = "mediana entre os municípios"  # decisão D34: nunca "per capi
 RODAPE = "Fonte: IBGE (SIDRA e API de Pesquisas), elaboração própria."  # C9
 FONTE_PARTICIPACAO = "IBGE (PIB dos Municípios, SIDRA 5938; Censos, SIDRA 1378 e 4709)"
 ANOS_CENSO = (2010, 2022)
+
+# -- nota do modo Parquet (D40) -------------------------------------------------------------------
+
+def _data(iso: str) -> str:
+    """Data ISO 8601 (com fuso) como DD/MM/AAAA, no fuso em que foi gravada."""
+    return datetime.fromisoformat(iso).strftime("%d/%m/%Y")
+
+
+def nota_exportacao(metadados: Mapping[str, Any], detalhada: bool = False) -> str:
+    """Nota do modo Parquet (D40), a partir de metadados.json do exportador.
+
+    Curta no rodapé; detalhada na página Sobre, com o commit e a última coleta no IBGE.
+    """
+    nota = f"Dados exportados em {_data(metadados['exportado_em'])}"
+    if not detalhada:
+        return nota + "."
+    if metadados.get("commit"):
+        nota += f", a partir do commit {metadados['commit'][:7]}"
+        if metadados.get("alteracoes_locais"):
+            nota += " (com mudanças locais)"
+    if metadados.get("ultima_coleta"):
+        nota += f"; última coleta no IBGE em {_data(metadados['ultima_coleta'])}"
+    return nota + ". O app publicado lê a camada GOLD exportada em Parquet, não o banco."
+
 
 # -- avisos (seção 4 de docs/dashboards.md) ------------------------------------------------------
 

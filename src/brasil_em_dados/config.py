@@ -12,3 +12,5 @@ PASTA_CONSULTAS_VERIFICACAO: Path = RAIZ_PROJETO / "sql" / "verificacao"
 PASTA_CONSULTAS_ANALISE: Path = RAIZ_PROJETO / "sql" / "analise"
 PASTA_CONSULTAS_REFERENCIAS: Path = RAIZ_PROJETO / "sql" / "referencias"
 PASTA_REPORTS: Path = RAIZ_PROJETO / "reports"
+# GOLD exportada em Parquet para o app publicado (D40); versionada, ao contrário de data/.
+PASTA_DADOS_APP: Path = RAIZ_PROJETO / "dashboards" / "streamlit" / "dados"

@@ -6,7 +6,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from brasil_em_dados.dashboard import textos
+from brasil_em_dados.dashboard import dados, textos
 
 
 def cabecalho(titulo: str, pergunta: str) -> None:
@@ -45,6 +45,6 @@ def metricas(itens: Iterable[tuple[str, str]], ajuda: dict[str, str] | None = No
 
 
 def rodape() -> None:
-    """Fonte no fim de cada página (C9)."""
+    """Fonte no fim de cada página (C9) e, no modo Parquet, a data da exportação (D40)."""
     st.divider()
-    st.caption(textos.RODAPE)
+    st.caption(" ".join(filter(None, [textos.RODAPE, dados.nota_exportacao()])))

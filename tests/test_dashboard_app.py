@@ -187,6 +187,67 @@ def test_pagina_abre_sem_erro_e_sem_segredos(com_banco, pagina):
             assert valor not in texto, f"valor de {variavel} apareceu na tela"
 
 
+# -- modo Parquet (D40): o app publicado, sem banco ------------------------------------------------
+
+def _proibido(*args, **kwargs):
+    raise AssertionError("o modo Parquet não pode usar o banco nem o .env")
+
+
+@pytest.fixture
+def modo_parquet(monkeypatch):
+    """BED_FONTE=parquet com o banco e o .env proibidos: o app tem de abrir só com os arquivos."""
+    monkeypatch.setenv(dados.VARIAVEL_FONTE, dados.PARQUET)
+    monkeypatch.setattr(db, "engine_readonly", _proibido)
+    monkeypatch.setattr(db, "ler_ambiente", _proibido)
+    _limpar_cache()
+    yield
+    _limpar_cache()
+
+
+@pytest.fixture(params=[pytest.param(dados.POSTGRES, marks=pytest.mark.integracao),
+                        dados.PARQUET])
+def fonte(request, monkeypatch):
+    """As duas fontes do app: PostgreSQL (pula sem banco) e Parquet (sem banco)."""
+    if request.param == dados.POSTGRES:
+        request.getfixturevalue("engine_readonly")
+        monkeypatch.delenv(dados.VARIAVEL_FONTE, raising=False)
+        _limpar_cache()
+        yield request.param
+        _limpar_cache()
+    else:
+        request.getfixturevalue("modo_parquet")
+        yield request.param
+
+
+@pytest.mark.parametrize("pagina", [None, *PAGINAS])
+def test_modo_parquet_abre_cada_pagina_sem_banco_e_com_a_data_da_exportacao(modo_parquet,
+                                                                              pagina):
+    app = _abrir(pagina)
+    assert not app.exception, [e.value for e in app.exception]
+    assert not app.error
+    rodapes = [c.value for c in app.caption if str(c.value).startswith(t.RODAPE)]
+    assert len(rodapes) == 1 and "Dados exportados em " in rodapes[0]
+
+
+def test_modo_parquet_detalha_a_exportacao_na_pagina_sobre(modo_parquet):
+    texto = _texto_da_tela(_abrir("sobre"))
+    assert "a partir do commit" in texto and "última coleta no IBGE em" in texto
+
+
+def test_modo_parquet_sem_os_arquivos_mostra_mensagem_propria(modo_parquet, monkeypatch, tmp_path):
+    from brasil_em_dados.fonte_parquet import FonteParquet
+
+    monkeypatch.setattr(dados, "_fonte_parquet", lambda: FonteParquet(tmp_path))  # pasta vazia
+    app = AppTest.from_file(str(APP), default_timeout=TIMEOUT_S).run()
+    assert not app.exception
+    assert [e.value for e in app.error] == [dados.MENSAGEM_ERRO_PARQUET]
+
+
+def test_modo_postgres_nao_mostra_nota_de_exportacao(monkeypatch):
+    monkeypatch.delenv(dados.VARIAVEL_FONTE, raising=False)
+    assert dados.nota_exportacao() == ""
+
+
 # Números de referência: docs/dashboards.md, seção 6 (consultados como bed_readonly em 24/11/2026).
 REFERENCIA = {
     "R01": ["7.610.361"],
@@ -219,8 +280,7 @@ def test_referencias_do_teste_estao_no_documento():
             assert valor in linhas[codigo], f"{codigo}: {valor} não está no documento"
 
 
-@pytest.mark.integracao
-def test_referencias_na_visao_geral(com_banco):
+def test_referencias_na_visao_geral(fonte):
     app = _abrir("visao_geral", ano=2023)
     assert _metrica(app, "População (Censo 2022)") == REFERENCIA["R01"][0]
     vg2 = _tabela(app, "VG2")
@@ -229,8 +289,7 @@ def test_referencias_na_visao_geral(com_banco):
     assert REFERENCIA["R03"][0] in _texto_da_tela(app)  # valor exato do cartão VG1
 
 
-@pytest.mark.integracao
-def test_referencias_na_populacao(com_banco):
+def test_referencias_na_populacao(fonte):
     app = _abrir("populacao")
     pop1 = _tabela(app, "POP1").head(3)
     r06 = REFERENCIA["R06"]
@@ -254,8 +313,7 @@ def test_referencias_na_populacao(com_banco):
     assert "regra 12" in quebra["Motivo"] and "regra 12" in revisao["Motivo"]
 
 
-@pytest.mark.integracao
-def test_referencias_na_economia(com_banco):
+def test_referencias_na_economia(fonte):
     app = _abrir("economia", ano=2023)
     eco1 = _tabela(app, "ECO1").head(3)
     r07 = REFERENCIA["R07"]
@@ -269,8 +327,7 @@ def test_referencias_na_economia(com_banco):
     assert _metrica(app, "Municípios") == REFERENCIA["R13"][1]
 
 
-@pytest.mark.integracao
-def test_referencias_no_perfil_e_na_comparacao(com_banco):
+def test_referencias_no_perfil_e_na_comparacao(fonte):
     perfil = _abrir("perfil")  # município padrão: Florianópolis
     assert [_metrica(perfil, "População (Censo 2010)"), _metrica(perfil, "População (Censo 2022)"),
             _metrica(perfil, "Variação entre os Censos")] == REFERENCIA["R08"]

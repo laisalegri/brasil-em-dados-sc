@@ -133,3 +133,25 @@ def test_titulo_ganhos_participacao():
     assert t.titulo_ganhos_participacao(5, 10, "Itajaí", 2.8433, 2023) == (
         "Dos 10 maiores municípios em PIB nominal de 2023, 5 ganharam participação no estado "
         "desde 2010; maior variação: Itajaí (+2,84 p.p.)")
+
+
+METADADOS = {"exportado_em": "2026-11-30T21:40:07-03:00", "commit": "b65a0a7f75e36891",
+             "alteracoes_locais": False, "ultima_coleta": "2026-11-14T20:38:05.461000-03:00",
+             "linhas": {}}
+
+
+def test_nota_da_exportacao_curta_e_detalhada():
+    assert t.nota_exportacao(METADADOS) == "Dados exportados em 30/11/2026."
+    detalhada = t.nota_exportacao(METADADOS, detalhada=True)
+    assert detalhada.startswith("Dados exportados em 30/11/2026, a partir do commit b65a0a7; "
+                                "última coleta no IBGE em 14/11/2026.")
+    assert "mudanças locais" not in detalhada
+
+
+def test_nota_da_exportacao_usa_o_fuso_gravado_e_avisa_mudancas_locais():
+    # 23:30 em Brasília é 02:30 do dia seguinte em UTC: a data exibida é a de Brasília.
+    metadados = {**METADADOS, "exportado_em": "2026-11-30T23:30:00-03:00",
+                 "alteracoes_locais": True, "commit": "abc1234567", "ultima_coleta": None}
+    assert t.nota_exportacao(metadados) == "Dados exportados em 30/11/2026."
+    detalhada = t.nota_exportacao(metadados, detalhada=True)
+    assert "commit abc1234 (com mudanças locais)" in detalhada and "coleta" not in detalhada

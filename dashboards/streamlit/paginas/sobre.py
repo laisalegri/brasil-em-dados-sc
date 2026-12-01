@@ -21,6 +21,9 @@ st.dataframe(pd.DataFrame({
     "Anos": fontes["ano_inicial"].astype(str) + "–" + fontes["ano_final"].astype(str),
     "Última coleta": pd.to_datetime(fontes["ultima_coleta"]).dt.strftime("%d/%m/%Y"),
 }), hide_index=True)
+nota = dados.nota_exportacao(detalhada=True)  # só no modo Parquet (app publicado, D40)
+if nota:
+    st.caption(nota)
 
 # -- SOB2 -----------------------------------------------------------------------------------------
 ui.visual("SOB2", "Cobertura")

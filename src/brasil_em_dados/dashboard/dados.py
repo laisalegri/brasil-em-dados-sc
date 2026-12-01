@@ -1,5 +1,8 @@
 """Leitura dos dados do app: só as funções de brasil_em_dados.analise.consultas, com cache.
 
+- Fonte escolhida por BED_FONTE (variável de ambiente ou secret do Streamlit; D40):
+  "postgres" (padrão) ou "parquet", a GOLD exportada em dashboards/streamlit/dados/. No modo
+  Parquet, o app não cria engine, não lê o .env e não tenta conectar ao banco.
 - Conexão bed_readonly (engine_readonly), cada consulta numa transação READ ONLY.
 - st.cache_resource guarda o engine; st.cache_data guarda cada DataFrame (a GOLD só muda com uma
   nova carga; para ver dados novos, limpe o cache no menu do app ou reinicie).
@@ -9,7 +12,9 @@
 """
 
 import logging
+import os
 from collections.abc import Callable
+from typing import Any
 
 import pandas as pd
 import streamlit as st
@@ -17,12 +22,21 @@ from sqlalchemy import Engine
 
 from brasil_em_dados import db
 from brasil_em_dados.analise import consultas
+from brasil_em_dados.dashboard import textos
+from brasil_em_dados.fonte_parquet import ErroFonteParquet, FonteParquet, ler_metadados
 
 logger = logging.getLogger(__name__)
 
+VARIAVEL_FONTE = "BED_FONTE"
+POSTGRES, PARQUET = "postgres", "parquet"
 MENSAGEM_ERRO = ("Não foi possível ler os dados do banco. Confira se o PostgreSQL local está no ar "
                  "e se o arquivo .env está configurado (veja o README); depois, recarregue a "
                  "página.")
+MENSAGEM_ERRO_PARQUET = ("Não foi possível ler os dados exportados em dashboards/streamlit/dados. "
+                         "Gere os arquivos com python -m brasil_em_dados.exportar_gold (veja o "
+                         "README); depois, recarregue a página.")
+MENSAGEM_FONTE_INVALIDA = (f"{VARIAVEL_FONTE} deve ser \"{POSTGRES}\" ou \"{PARQUET}\"; corrija a "
+                           "configuração e recarregue a página.")
 ERROS_DE_CONEXAO = db.ERROS_DE_CONEXAO
 sqlstate = db.sqlstate  # mantidos aqui pelo nome usado nos testes e no log
 
@@ -37,10 +51,10 @@ COLUNAS_NUMERICAS = frozenset({
 
 
 class ErroDados(Exception):
-    """Falha ao ler a GOLD; a mensagem é sempre MENSAGEM_ERRO (sem detalhes da conexão)."""
+    """Falha ao ler a GOLD; a mensagem é uma das MENSAGEM_* (sem detalhes da conexão)."""
 
-    def __init__(self) -> None:
-        super().__init__(MENSAGEM_ERRO)
+    def __init__(self, mensagem: str = MENSAGEM_ERRO) -> None:
+        super().__init__(mensagem)
 
 
 def normalizar_tipos(df: pd.DataFrame) -> pd.DataFrame:
@@ -51,19 +65,65 @@ def normalizar_tipos(df: pd.DataFrame) -> pd.DataFrame:
     return saida
 
 
+def fonte_configurada() -> str:
+    """POSTGRES ou PARQUET: a variável de ambiente BED_FONTE e, sem ela, o secret de mesmo nome.
+
+    No Streamlit Community Cloud, o valor vem do secret; ele não é credencial.
+    """
+    valor = os.environ.get(VARIAVEL_FONTE)
+    if valor is None:
+        try:
+            valor = st.secrets.get(VARIAVEL_FONTE)
+        except FileNotFoundError:  # sem secrets.toml (uso local): fica o padrão
+            valor = None
+    valor = (valor or POSTGRES).strip().lower()
+    if valor not in (POSTGRES, PARQUET):
+        raise ErroDados(MENSAGEM_FONTE_INVALIDA)
+    return valor
+
+
 @st.cache_resource(show_spinner=False)
 def _engine() -> Engine:
     return db.engine_readonly()
 
 
+# Os caches (cache_resource e cache_data) não levam a fonte na chave: trocar BED_FONTE com o app
+# rodando exige limpar o cache (menu do app) ou reiniciar. Os testes limpam o cache a cada troca.
+@st.cache_resource(show_spinner=False)
+def _fonte_parquet() -> FonteParquet:
+    return FonteParquet()
+
+
 def ler(funcao: Callable[..., pd.DataFrame], *args: object) -> pd.DataFrame:
-    """Chama uma função de consultas com o engine bed_readonly; erro de conexão vira ErroDados."""
+    """Chama uma função de consultas com a fonte configurada; erro de leitura vira ErroDados."""
+    if fonte_configurada() == PARQUET:
+        try:
+            return normalizar_tipos(funcao(_fonte_parquet(), *args))
+        except ErroFonteParquet as exc:
+            logger.warning("Falha ao ler os Parquet (%s); detalhes omitidos.", exc)
+            raise ErroDados(MENSAGEM_ERRO_PARQUET) from None
     try:
         return normalizar_tipos(funcao(_engine(), *args))
     except ERROS_DE_CONEXAO as exc:
         logger.warning("Falha ao ler a GOLD (%s, SQLSTATE %s); detalhes omitidos.",
                        type(exc).__name__, sqlstate(exc))
         raise ErroDados() from None
+
+
+@st.cache_data(show_spinner=False)
+def _metadados_exportacao() -> dict[str, Any]:
+    try:
+        return ler_metadados()
+    except ErroFonteParquet as exc:
+        logger.warning("Falha ao ler os metadados da exportação (%s).", exc)
+        raise ErroDados(MENSAGEM_ERRO_PARQUET) from None
+
+
+def nota_exportacao(detalhada: bool = False) -> str:
+    """"Dados exportados em <data>" no modo Parquet; texto vazio no modo PostgreSQL."""
+    if fonte_configurada() != PARQUET:
+        return ""
+    return textos.nota_exportacao(_metadados_exportacao(), detalhada)
 
 
 @st.cache_data(show_spinner="Lendo a camada GOLD…")

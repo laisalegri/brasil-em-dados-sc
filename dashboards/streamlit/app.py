@@ -5,13 +5,24 @@ Rodar da raiz do repositório:  streamlit run dashboards/streamlit/app.py
 Este arquivo é o ponto de entrada: monta os filtros globais na barra lateral (assim eles persistem
 entre as páginas), define a navegação e mostra a página inicial. Os dados vêm só das funções de
 brasil_em_dados.analise (views gold, bed_readonly); nenhuma página tem SQL.
+
+No Streamlit Community Cloud (D40), BED_FONTE = "parquet": o app lê a GOLD exportada em
+dashboards/streamlit/dados/, sem banco. Lá o pacote não é instalado com `pip install -e .`, e
+src/ entra no sys.path abaixo.
 """
 
-import streamlit as st
+import importlib.util
+import sys
+from pathlib import Path
 
-from brasil_em_dados.dashboard import componentes as ui
-from brasil_em_dados.dashboard import dados, filtros
-from brasil_em_dados.dashboard import textos as t
+if importlib.util.find_spec("brasil_em_dados") is None:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+
+import streamlit as st  # noqa: E402 (depois do ajuste do sys.path)
+
+from brasil_em_dados.dashboard import componentes as ui  # noqa: E402
+from brasil_em_dados.dashboard import dados, filtros  # noqa: E402
+from brasil_em_dados.dashboard import textos as t  # noqa: E402
 
 st.set_page_config(page_title="Brasil em Dados SC", page_icon="📊", layout="wide")
 
@@ -52,6 +63,6 @@ PAGINAS = [
 try:
     filtros.barra_lateral(dados.municipios())
     st.navigation(PAGINAS).run()
-except dados.ErroDados:
-    st.error(dados.MENSAGEM_ERRO)
+except dados.ErroDados as erro:
+    st.error(str(erro))  # sempre uma das MENSAGEM_* de dados, sem detalhes da conexão
     st.stop()
