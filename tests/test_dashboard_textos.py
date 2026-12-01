@@ -201,7 +201,10 @@ def test_motivo_da_variacao_entre_os_censos():
 def test_aviso_de_municipio_novo_nao_contradiz_a_estimativa_de_2012():
     assert "sem dado antes" not in t.AVISO_NAO_INSTALADO
     assert "estimativa de 2012 existe" in t.AVISO_NAO_INSTALADO
-    assert t.AVISO_2012_MUNICIPIO.startswith("2012: o total estadual exclui Pescaria Brava (4212650)")
+    assert t.AVISO_2012_MUNICIPIO.startswith(
+        "2012: os totais do estado e da região excluem Pescaria Brava (4212650)")
+    assert "fica fora dos totais do estado e da região" in t.AVISO_NAO_INSTALADO
+    assert "total estadual" not in t.AVISO_NAO_INSTALADO + t.AVISO_2012_MUNICIPIO
     assert t.MOTIVO_QUEBRA_2013 == ("Variação 2012→2013 não calculada: quebra de série (nova "
                                     "projeção por UF, regra 12).")
 
@@ -223,3 +226,11 @@ def test_anos_da_serie_sem_traco_para_um_ano_so():
 def test_nomes_das_series_cobrem_o_catalogo():
     from brasil_em_dados.extract import catalogo
     assert set(t.NOMES_SERIES) == {s.cod_serie for s in catalogo.series()}
+
+
+def test_legenda_do_pop1_sem_censo():
+    assert t.sem_censo(2010, ["Pescaria Brava", "Balneário Rincão"], [2013, 2013]) == (
+        "Sem Censo 2010: Balneário Rincão e Pescaria Brava (municípios instalados em 2013).")
+    assert t.sem_censo(2010, ["Pescaria Brava"], [2013]) == (
+        "Sem Censo 2010: Pescaria Brava (município instalado em 2013).")
+    assert t.sem_censo(2022, ["C", "A", "B"], [None, 2013, 2013]) == "Sem Censo 2022: A, B e C."

@@ -188,6 +188,28 @@ PERFIL = {
         "'gold painel_municipio_ano'[cod_municipio] = _m, NOT ISBLANK ( 'gold painel_municipio_ano'[aviso] ) ) "
         f"RETURN IF ( NOT ISEMPTY ( _t ), {literal_dax(t.AVISO_2012_MUNICIPIO)}, \"\" )"),
 }
+# POP1: legenda dos municípios sem Censo no ano (textos.sem_censo): nomes em ordem alfabética, com
+# "e" antes do último, e o ano de instalação só quando é o mesmo para todos.
+_PART = "'gold participacao_estadual'"
+POPULACAO = {
+    "POP1 Sem Censo (texto)": (
+        "VAR _a = [Ano Censo selecionado] VAR _r = [Região selecionada (código)] "
+        f"VAR _t = FILTER ( CALCULATETABLE ( {_PART}, REMOVEFILTERS ( 'gold dim_municipio' ), "
+        "FILTER ( ALL ( 'gold dim_municipio'[cod_regiao_intermediaria] ), ISBLANK ( _r ) || "
+        "'gold dim_municipio'[cod_regiao_intermediaria] = _r ), "
+        f"{_PART}[codigo_indicador] = \"pop_censo\", {_PART}[ano] = _a ), ISBLANK ( {_PART}[valor] ) ) "
+        f"VAR _n = COUNTROWS ( _t ) VAR _ult = MAXX ( _t, {_PART}[nome_municipio] ) "
+        f"VAR _resto = FILTER ( _t, {_PART}[nome_municipio] <> _ult ) "
+        f"VAR _lista = IF ( ISEMPTY ( _resto ), _ult, CONCATENATEX ( _resto, {_PART}[nome_municipio], "
+        f"\", \", {_PART}[nome_municipio], ASC ) & \" e \" & _ult ) "
+        "VAR _inst = ADDCOLUMNS ( _t, \"@inst\", LOOKUPVALUE ( 'gold dim_municipio'[ano_instalacao], "
+        f"'gold dim_municipio'[cod_municipio], {_PART}[cod_municipio] ) ) "
+        "VAR _sem_inst = COUNTROWS ( FILTER ( _inst, ISBLANK ( [@inst] ) ) ) + 0 "
+        "VAR _i1 = MINX ( _inst, [@inst] ) VAR _i2 = MAXX ( _inst, [@inst] ) "
+        "RETURN IF ( ISEMPTY ( _t ), \"\", \"Sem Censo \" & _a & \": \" & _lista & "
+        "IF ( _sem_inst = 0 && _i1 = _i2, \" (\" & IF ( _n = 1, \"município instalado\", "
+        "\"municípios instalados\" ) & \" em \" & _i1 & \")\", \"\" ) & \".\" )"),
+}
 # Títulos (textos.titulo_ganhos_perdas_percentual, titulo_ganhos_perdas_pessoas, titulo_regioes_pib_pop).
 TITULOS = {
     "POP2 Título": (
@@ -261,6 +283,8 @@ DESCRICOES = {
     "PER3 Aviso 2012": ("PER3: aviso de 2012 nos 2 municípios novos (textos.AVISO_2012_MUNICIPIO, "
                         "regra 13); a view só indica se há aviso."),
     "POP2 Título": "POP2: título do gráfico em % (textos.titulo_ganhos_perdas_percentual).",
+    "POP1 Sem Censo (texto)": ("POP1: municípios da região sem Censo no ano escolhido, com o ano de "
+                               "instalação (textos.sem_censo; regras 6 e 10)."),
     "POP4 Base da estimativa": ("POP4: base da estimativa do ano da linha, em texto legível "
                                 "(textos.ROTULOS_BASE_TABELA)."),
     "POP4 Aviso da linha": ("POP4: aviso curto de 2012 na tabela (textos.AVISO_TABELA_2012, regra 13); "
@@ -272,6 +296,7 @@ DEFINICOES = {  # medida → expressão inteira (a linha da medida é reescrita)
     **{nome: literal_dax(texto) for nome, texto in AVISOS.items()},
     "PER3b Título": PER3B_TITULO,
     **PERFIL,
+    **POPULACAO,
     **TITULOS,
     **TABELAS,
 }

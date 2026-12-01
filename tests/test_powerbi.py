@@ -519,3 +519,10 @@ def test_descricoes_das_medidas_reescritas_estao_atualizadas():
         assert linhas[i - 1] == f"\t/// {descricao}", medida
     texto = "\n".join(linhas)
     assert "titulo_variacao_censo" not in texto  # função removida em 01/12/2026
+
+
+def test_legenda_do_pop1_no_power_bi_segue_sem_censo():
+    linhas = (MODELO / "definition" / "tables" / "Medidas.tmdl").read_text(encoding="utf-8-sig").splitlines()
+    medida = next(l for l in linhas if l.startswith("\tmeasure 'POP1 Sem Censo (texto)' = "))
+    assert '" e " & _ult' in medida and '"municípios instalados"' in medida
+    assert "[Aviso não instalado]" not in medida  # o aviso genérico ficou só no Perfil

@@ -297,7 +297,7 @@ table Medidas
 		lineageTag: a6ab0ba7-c651-48af-a2e5-e95ca85f7c8c
 
 	/// Regras 6, 10 e 13 (AVISO_NAO_INSTALADO).
-	measure 'Aviso não instalado' = "Município instalado em 2013: sem Censo 2010 e sem PIB antes de 2013. A estimativa de 2012 existe, mas fica fora do total estadual (dupla contagem, regra 13)."
+	measure 'Aviso não instalado' = "Município instalado em 2013: sem Censo 2010 e sem PIB antes de 2013. A estimativa de 2012 existe, mas fica fora dos totais do estado e da região (dupla contagem, regra 13)."
 		displayFolder: Avisos
 		lineageTag: 00ca6597-d197-4629-b2da-b58912b9dfcb
 
@@ -435,8 +435,8 @@ table Medidas
 		displayFolder: 2 População
 		lineageTag: 4caa8365-5996-411b-b208-0c28de43f8aa
 
-	/// POP1: municípios da região sem Censo no ano escolhido, com o aviso de não instalado (regras 6 e 10).
-	measure 'POP1 Sem Censo (texto)' = VAR _a = [Ano Censo selecionado] VAR _r = [Região selecionada (código)] VAR _t = FILTER ( CALCULATETABLE ( 'gold participacao_estadual', REMOVEFILTERS ( 'gold dim_municipio' ), FILTER ( ALL ( 'gold dim_municipio'[cod_regiao_intermediaria] ), ISBLANK ( _r ) || 'gold dim_municipio'[cod_regiao_intermediaria] = _r ), 'gold participacao_estadual'[codigo_indicador] = "pop_censo", 'gold participacao_estadual'[ano] = _a ), ISBLANK ( 'gold participacao_estadual'[valor] ) ) RETURN IF ( NOT ISEMPTY ( _t ), "Sem Censo " & _a & ": " & CONCATENATEX ( _t, 'gold participacao_estadual'[nome_municipio], ", ", 'gold participacao_estadual'[nome_municipio], ASC ) & ". " & [Aviso não instalado], "" )
+	/// POP1: municípios da região sem Censo no ano escolhido, com o ano de instalação (textos.sem_censo; regras 6 e 10).
+	measure 'POP1 Sem Censo (texto)' = VAR _a = [Ano Censo selecionado] VAR _r = [Região selecionada (código)] VAR _t = FILTER ( CALCULATETABLE ( 'gold participacao_estadual', REMOVEFILTERS ( 'gold dim_municipio' ), FILTER ( ALL ( 'gold dim_municipio'[cod_regiao_intermediaria] ), ISBLANK ( _r ) || 'gold dim_municipio'[cod_regiao_intermediaria] = _r ), 'gold participacao_estadual'[codigo_indicador] = "pop_censo", 'gold participacao_estadual'[ano] = _a ), ISBLANK ( 'gold participacao_estadual'[valor] ) ) VAR _n = COUNTROWS ( _t ) VAR _ult = MAXX ( _t, 'gold participacao_estadual'[nome_municipio] ) VAR _resto = FILTER ( _t, 'gold participacao_estadual'[nome_municipio] <> _ult ) VAR _lista = IF ( ISEMPTY ( _resto ), _ult, CONCATENATEX ( _resto, 'gold participacao_estadual'[nome_municipio], ", ", 'gold participacao_estadual'[nome_municipio], ASC ) & " e " & _ult ) VAR _inst = ADDCOLUMNS ( _t, "@inst", LOOKUPVALUE ( 'gold dim_municipio'[ano_instalacao], 'gold dim_municipio'[cod_municipio], 'gold participacao_estadual'[cod_municipio] ) ) VAR _sem_inst = COUNTROWS ( FILTER ( _inst, ISBLANK ( [@inst] ) ) ) + 0 VAR _i1 = MINX ( _inst, [@inst] ) VAR _i2 = MAXX ( _inst, [@inst] ) RETURN IF ( ISEMPTY ( _t ), "", "Sem Censo " & _a & ": " & _lista & IF ( _sem_inst = 0 && _i1 = _i2, " (" & IF ( _n = 1, "município instalado", "municípios instalados" ) & " em " & _i1 & ")", "" ) & "." )
 		displayFolder: 2 População
 		lineageTag: 5f8d6b0f-7e72-491a-ab7f-29cf2639e33f
 
@@ -879,7 +879,7 @@ table Medidas
 		lineageTag: 6fafa846-7a35-419b-8bb2-eb2387b33ecf
 
 	/// PER3: aviso de 2012 nos 2 municípios novos (textos.AVISO_2012_MUNICIPIO, regra 13); a view só indica se há aviso.
-	measure 'PER3 Aviso 2012' = VAR _m = [Município selecionado (código)] VAR _t = CALCULATETABLE ( VALUES ( 'gold painel_municipio_ano'[aviso] ), REMOVEFILTERS ( 'gold painel_municipio_ano' ), REMOVEFILTERS ( 'gold dim_municipio' ), 'gold painel_municipio_ano'[cod_municipio] = _m, NOT ISBLANK ( 'gold painel_municipio_ano'[aviso] ) ) RETURN IF ( NOT ISEMPTY ( _t ), "2012: o total estadual exclui Pescaria Brava (4212650) e Balneário Rincão (4220000), em dupla contagem com o município de origem (regra 13).", "" )
+	measure 'PER3 Aviso 2012' = VAR _m = [Município selecionado (código)] VAR _t = CALCULATETABLE ( VALUES ( 'gold painel_municipio_ano'[aviso] ), REMOVEFILTERS ( 'gold painel_municipio_ano' ), REMOVEFILTERS ( 'gold dim_municipio' ), 'gold painel_municipio_ano'[cod_municipio] = _m, NOT ISBLANK ( 'gold painel_municipio_ano'[aviso] ) ) RETURN IF ( NOT ISEMPTY ( _t ), "2012: os totais do estado e da região excluem Pescaria Brava (4212650) e Balneário Rincão (4220000), em dupla contagem com o município de origem (regra 13).", "" )
 		displayFolder: 4 Perfil
 		lineageTag: 71de6301-8448-41fa-9fbf-6ae4db9333ec
 

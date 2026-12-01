@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "sobre_sob1",
   "position": {
-    "x": 24,
-    "y": 180,
+    "x": 24.444444444444443,
+    "y": 175.55555555555554,
     "z": 4000,
-    "height": 260,
-    "width": 1232,
+    "height": 264.44444444444446,
+    "width": 1231.1111111111111,
     "tabOrder": 4000
   },
   "visual": {
@@ -202,7 +202,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "330D"
+                  "Value": "358.8806783247373D"
                 }
               }
             }
@@ -230,7 +230,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "110D"
+                  "Value": "118.88888888888889D"
                 }
               }
             }
@@ -244,7 +244,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "140D"
+                  "Value": "126.66666666666667D"
                 }
               }
             }

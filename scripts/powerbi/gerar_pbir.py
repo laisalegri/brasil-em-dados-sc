@@ -4,8 +4,11 @@ ATENÇÃO: depois da geração inicial, o PBIP salvo no Power BI Desktop é a ve
 (decisão D35). Este script APAGA todas as páginas e as escreve de novo, então desfaz os ajustes
 feitos no Desktop e as correções feitas direto nos visual.json (ex.: ECO4, POP2 e o preenchimento
 dos cartões, em 26/11/2026; a revisão de 01/12/2026, com o título "POP2 Título (pessoas)",
-rótulos, filtros, POP4, SOB1 e layout do Perfil, decisão de 01/12/2026). Não rode sobre o PBIP
-atual sem antes passar esses ajustes para o código e conferir a diferença com o git.
+rótulos, filtros, POP4, SOB1 e layout do Perfil, decisão de 01/12/2026). Ajuste manual da autora
+no Desktop em 01/12/2026: a tabela SOB1 (sobre_sob1) cresceu para não ter barra de rolagem
+(x 24,4, y 175,6, largura 1231,1, altura 264,4; colunas Série 358,9, Fonte 118,9 e Indicador
+126,7). Não rode sobre o PBIP atual sem antes passar esses ajustes para o código e conferir a
+diferença com o git.
 
 Uso (da raiz do repositório, com o Power BI Desktop FECHADO):
 

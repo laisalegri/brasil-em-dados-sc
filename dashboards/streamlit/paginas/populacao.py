@@ -34,8 +34,9 @@ ui.grafico(figuras.barras_horizontais(
     cores=figuras.cores_destaque(maiores["cod_municipio"].tolist(), f.cod_municipio)))
 sem_censo = part[part["valor"].isna()]
 if not sem_censo.empty:
-    st.caption(f"Sem Censo {ano_censo}: {', '.join(sem_censo['nome_municipio'])}. "
-               f"{t.AVISO_NAO_INSTALADO}")
+    instalacao = cadastro.set_index("cod_municipio")["ano_instalacao"]  # pelo código (regra 1)
+    st.caption(t.sem_censo(ano_censo, sem_censo["nome_municipio"].tolist(),
+                           sem_censo["cod_municipio"].map(instalacao).tolist()))
 ui.tabela_dados("POP1", pd.DataFrame({
     "Posição": range(1, len(maiores) + 1),
     "Município": maiores["nome_municipio"],

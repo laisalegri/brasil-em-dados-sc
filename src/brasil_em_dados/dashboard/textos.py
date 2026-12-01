@@ -95,11 +95,11 @@ AVISO_CRICIUMA = ("Região de Criciúma: inclui os 2 municípios instalados em 2
                   "o mesmo em 2010 e 2022 só se a população deles estava em Laguna e Içara em "
                   "2010 (NÃO CONFIRMADO; limitações, seção 10).")
 AVISO_NAO_INSTALADO = ("Município instalado em 2013: sem Censo 2010 e sem PIB antes de 2013. A "
-                       "estimativa de 2012 existe, mas fica fora do total estadual (dupla "
-                       "contagem, regra 13).")
+                       "estimativa de 2012 existe, mas fica fora dos totais do estado e da região "
+                       "(dupla contagem, regra 13).")
 # Perfil, PER3: os avisos da GOLD reescritos para o visitante (o texto da view não muda).
-AVISO_2012_MUNICIPIO = ("2012: o total estadual exclui Pescaria Brava (4212650) e Balneário "
-                        "Rincão (4220000), em dupla contagem com o município de origem "
+AVISO_2012_MUNICIPIO = ("2012: os totais do estado e da região excluem Pescaria Brava (4212650) e "
+                        "Balneário Rincão (4220000), em dupla contagem com o município de origem "
                         "(regra 13).")
 MOTIVO_QUEBRA_2013 = ("Variação 2012→2013 não calculada: quebra de série (nova projeção por UF, "
                       "regra 12).")
@@ -302,6 +302,26 @@ def titulo_censos(nome: str, censo_2010: object, censo_2022: object) -> str:
         return f"Censo de {nome}: {SEM_DADO} em 2010 e {fim} em 2022"
     return (f"Censo de {nome}: {inteiro(censo_2010)} pessoas em 2010 e {inteiro(censo_2022)} "
             f"em 2022")
+
+
+def lista_de_nomes(nomes: list[str]) -> str:
+    """'A', 'A e B' ou 'A, B e C' (na ordem dada)."""
+    return nomes[0] if len(nomes) == 1 else f"{', '.join(nomes[:-1])} e {nomes[-1]}"
+
+
+def sem_censo(ano: int, nomes: list[str], anos_instalacao: list[object]) -> str:
+    """POP1: 'Sem Censo 2010: Balneário Rincão e Pescaria Brava (municípios instalados em 2013).'
+
+    Os nomes saem em ordem alfabética. O parêntese só aparece quando todos foram instalados no
+    mesmo ano, depois do Censo (regras 6 e 10); fora disso, a ausência fica sem explicação.
+    """
+    ordem = sorted(range(len(nomes)), key=lambda i: nomes[i])
+    texto = f"Sem Censo {ano}: {lista_de_nomes([nomes[i] for i in ordem])}"
+    anos = {None if ausente(a) else int(a) for a in anos_instalacao}
+    if len(anos) == 1 and None not in anos:
+        quem = "município instalado" if len(nomes) == 1 else "municípios instalados"
+        texto += f" ({quem} em {anos.pop()})"
+    return texto + "."
 
 
 def anos_da_serie(ano_inicial: object, ano_final: object) -> str:
