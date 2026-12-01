@@ -19,6 +19,7 @@ from brasil_em_dados.db.aplicar_gold import recriar_em_conexao, views_em_ordem
 from brasil_em_dados.extract import catalogo
 from brasil_em_dados.extract.conteudo import ANOS_PESQUISAS, CODIGOS_NOVOS, N_MUNICIPIOS, REGRAS_SIDRA
 from tests.apoio_banco import total_sc_2012_documentado
+from tests.referencias_d37 import R01_R15_DO_D37
 
 pytestmark = pytest.mark.integracao
 
@@ -316,3 +317,176 @@ def test_variacao_do_pib_dos_municipios_novos_e_nula_ate_2013(gold):
     assert all(l.variacao_absoluta is None and l.variacao_percentual is None for l in ate_2013)
     assert all(l.comparavel is None for l in ate_2013)  # sem número, sem juízo
     assert all(l.variacao_absoluta == l.valor - l.valor_anterior for l in depois)
+
+
+# 11. Testes T19–T28 do revisor de qualidade (reports/qualidade_20261126.md; D41/D42) ----------
+# Só o que ainda faltava: T26 (sem per capita agregado) já é test_nenhuma_agregacao_expoe_per_capita.
+
+INDICADOR_DA_COLUNA_DO_PAINEL = {"pop_estimada": "pop_estimada", "pop_censo": "pop_censo",
+                                 "pib_corrente_reais": "pib_corrente",
+                                 "pib_per_capita_reais": "pib_per_capita"}
+
+
+def test_t19_grade_reproduz_a_fato_linha_a_linha(gold):
+    casadas, divergentes = _um(gold, """
+        SELECT count(*),
+               count(*) FILTER (WHERE g.valor IS DISTINCT FROM f.valor
+                                   OR g.sinal_origem IS DISTINCT FROM f.sinal_origem
+                                   OR g.cod_serie IS DISTINCT FROM f.cod_serie
+                                   OR g.data_coleta IS DISTINCT FROM f.data_coleta)
+        FROM silver.fato_indicador_municipio f
+        JOIN gold.grade_indicador_municipio_ano g USING (cod_municipio, codigo_indicador, ano)""")
+    linhas_fato = _um(gold, "SELECT count(*) FROM silver.fato_indicador_municipio")[0]
+    assert casadas == linhas_fato == 12093  # toda linha da fato está na grade
+    assert divergentes == 0
+
+
+def test_t19_painel_tem_uma_linha_por_municipio_e_ano(gold):
+    repetidas = gold.execute(text("""
+        SELECT cod_municipio, ano, count(*) FROM gold.painel_municipio_ano
+        GROUP BY 1, 2 HAVING count(*) > 1 LIMIT 10""")).all()
+    assert not repetidas  # sem isso, uma linha duplicada esconderia uma faltante no total
+
+
+@pytest.mark.parametrize("coluna, indicador", INDICADOR_DA_COLUNA_DO_PAINEL.items())
+def test_t19_painel_reproduz_a_fato(gold, coluna, indicador):
+    divergentes = _um(gold, f"""
+        SELECT count(*) FROM gold.painel_municipio_ano p
+        LEFT JOIN silver.fato_indicador_municipio f
+               ON f.cod_municipio = p.cod_municipio AND f.ano = p.ano
+              AND f.codigo_indicador = :indicador
+        WHERE p.{coluna} IS DISTINCT FROM f.valor""", indicador=indicador)[0]
+    assert divergentes == 0, coluna
+
+
+def test_t20_status_da_grade_coerente_com_o_valor(gold):
+    nao_instalado, fora_da_regra, incoerentes = _um(gold, """
+        SELECT count(*) FILTER (WHERE status = 'municipio_nao_instalado'),
+               count(*) FILTER (WHERE status = 'municipio_nao_instalado'
+                                  AND NOT (cod_municipio = ANY(:novos) AND ano < 2013)),
+               count(*) FILTER (WHERE (status = 'com_valor') <> (valor IS NOT NULL))
+        FROM gold.grade_indicador_municipio_ano""", novos=sorted(CODIGOS_NOVOS))
+    # Por município novo: PIB e per capita 2010–2012 (3 + 3), Censo 2010 e estimativa 2011 (a de
+    # 2012 tem valor, regra 13): 8 linhas cada, 16 no total.
+    assert (nao_instalado, fora_da_regra, incoerentes) == (16, 0, 0)
+
+
+BASE_POR_ANO = """CASE WHEN {ano} <= 2012 THEN 'ate_2012'
+                       WHEN {ano} <= 2017 THEN '2013_2017' ELSE 'desde_2018' END"""
+
+
+@pytest.mark.parametrize("view, ano, base", [
+    ("gold.grade_indicador_municipio_ano", "ano", "base_estimativa"),
+    ("gold.participacao_estadual", "ano", "base_estimativa"),
+    ("gold.agregado_regiao_ano", "ano", "base_estimativa"),
+    ("gold.variacao_anual", "ano", "base_estimativa"),
+    ("gold.variacao_anual", "ano_anterior", "base_anterior"),
+])
+def test_t21_base_da_estimativa_segue_o_ano(gold, view, ano, base):
+    fora, em_outro_indicador = _um(gold, f"""
+        SELECT count(*) FILTER (WHERE codigo_indicador = 'pop_estimada'
+                                  AND {base} IS DISTINCT FROM {BASE_POR_ANO.format(ano=ano)}),
+               count(*) FILTER (WHERE codigo_indicador <> 'pop_estimada' AND {base} IS NOT NULL)
+        FROM {view}""")
+    assert (fora, em_outro_indicador) == (0, 0)
+
+
+def test_t22_regra_12_completa_na_variacao_anual(gold):
+    pares_2018, falsos_2018, formula_errada, falso_fora_das_quebras = _um(gold, """
+        SELECT count(*) FILTER (WHERE ano = 2018),
+               count(*) FILTER (WHERE ano = 2018 AND comparavel IS FALSE),
+               count(*) FILTER (WHERE ano = 2018 AND (
+                   variacao_absoluta IS DISTINCT FROM valor - valor_anterior
+                   OR variacao_percentual IS DISTINCT FROM
+                      round((valor - valor_anterior) / NULLIF(valor_anterior, 0) * 100, 2))),
+               count(*) FILTER (WHERE comparavel IS FALSE AND ano NOT IN (2013, 2018))
+        FROM gold.variacao_anual WHERE codigo_indicador = 'pop_estimada'""")
+    # Regra 12: em 2018, false explícito (NULL passaria no "não comparável" do teste antigo).
+    assert (pares_2018, falsos_2018, formula_errada, falso_fora_das_quebras) == (
+        N_MUNICIPIOS, N_MUNICIPIOS, 0, 0)
+    falso_no_pib = _um(gold, """
+        SELECT count(*) FROM gold.variacao_anual
+        WHERE codigo_indicador = 'pib_corrente' AND comparavel IS FALSE""")[0]
+    assert falso_no_pib == 0  # as quebras são só da estimativa
+
+
+@pytest.mark.parametrize("nivel", ["estado", "regiao_intermediaria", "regiao_imediata"])
+def test_t23_regra_13_nos_tres_niveis(gold, nivel):
+    soma, somados, excluidos, sem_aviso = _um(gold, """
+        SELECT sum(valor), sum(municipios_somados), sum(municipios_excluidos),
+               count(*) FILTER (WHERE municipios_excluidos > 0
+                                  AND (aviso IS NULL OR aviso NOT LIKE '%regra 13%'))
+        FROM gold.agregado_regiao_ano
+        WHERE nivel = :nivel AND codigo_indicador = 'pop_estimada' AND ano = 2012""", nivel=nivel)
+    assert soma == total_sc_2012_documentado() == Decimal("6362734")
+    assert (somados, excluidos) == (N_MUNICIPIOS - len(CODIGOS_NOVOS), len(CODIGOS_NOVOS))
+    assert sem_aviso == 0  # toda linha com exclusão avisa a regra 13
+
+
+def test_t23_participacao_dos_dois_municipios_em_2012_e_nula_com_aviso(gold):
+    linhas = gold.execute(text("""
+        SELECT cod_municipio, participacao_percentual, aviso FROM gold.participacao_estadual
+        WHERE codigo_indicador = 'pop_estimada' AND ano = 2012 AND cod_municipio = ANY(:novos)"""),
+        {"novos": sorted(CODIGOS_NOVOS)}).all()
+    assert {m for m, _, _ in linhas} == set(CODIGOS_NOVOS)
+    assert all(p is None and a and "regra 13" in a for _, p, a in linhas)
+
+
+@pytest.mark.parametrize("nivel", ["regiao_intermediaria", "regiao_imediata"])
+def test_t24_niveis_regionais_fecham_com_o_estado(gold, nivel):
+    divergentes = gold.execute(text("""
+        SELECT r.codigo_indicador, r.ano, r.soma, e.valor
+        FROM (SELECT codigo_indicador, ano, sum(valor) AS soma FROM gold.agregado_regiao_ano
+              WHERE nivel = :nivel GROUP BY 1, 2) r
+        FULL JOIN (SELECT codigo_indicador, ano, valor FROM gold.agregado_regiao_ano
+                   WHERE nivel = 'estado') e
+          ON e.codigo_indicador = r.codigo_indicador AND e.ano = r.ano
+        WHERE r.soma IS DISTINCT FROM e.valor"""), {"nivel": nivel}).all()
+    # Igualdade exata (numeric); o FULL JOIN acusa também um (indicador, ano) que falte num lado.
+    assert not divergentes
+
+
+def test_t24_unica_exclusao_e_pop_estimada_2012(gold):
+    com_exclusao = gold.execute(text("""
+        SELECT DISTINCT codigo_indicador, ano FROM gold.agregado_regiao_ano
+        WHERE municipios_excluidos > 0""")).all()
+    assert com_exclusao == [("pop_estimada", 2012)]
+
+
+def test_t25_um_unico_total_do_estado_por_indicador_e_ano(gold):
+    # O total vem do agregado do estado; a igualdade com a soma da grade é testada em
+    # test_total_do_estado_e_a_soma_da_grade_fora_das_exclusoes, e a soma de 100% em
+    # test_participacao_soma_100_por_cento_em_cada_indicador_e_ano.
+    nulos = _um(gold, "SELECT count(*) FROM gold.participacao_estadual WHERE total_estado IS NULL")
+    assert nulos[0] == 0
+    varios_totais = gold.execute(text("""
+        SELECT codigo_indicador, ano FROM gold.participacao_estadual
+        GROUP BY 1, 2 HAVING count(DISTINCT total_estado) <> 1""")).all()
+    assert not varios_totais
+    repetidas = gold.execute(text("""
+        SELECT cod_municipio, codigo_indicador, ano FROM gold.participacao_estadual
+        GROUP BY 1, 2, 3 HAVING count(*) > 1 LIMIT 10""")).all()
+    assert not repetidas  # duas linhas de estado no agregado duplicariam a participação
+
+
+def test_t27_r01_a_r15_iguais_aos_valores_do_d37(engine_readonly):
+    from brasil_em_dados.verificacao import referencias
+    from brasil_em_dados.verificacao.ferramentas import ler_catalogo
+
+    consultas = {c.nome.upper(): c.sql
+                 for c in ler_catalogo(referencias.PASTA_REFERENCIAS).values()}
+    valores = referencias.valores_sql(engine_readonly, consultas)
+    assert {codigo: list(componentes.values()) for codigo, componentes in valores.items()} \
+        == R01_R15_DO_D37
+
+
+@pytest.mark.parametrize("view", ["gold.grade_indicador_municipio_ano", "gold.variacao_anual",
+                                  "gold.agregado_regiao_ano", "gold.participacao_estadual"])
+def test_t28_tipo_medida_sem_nulo_e_igual_ao_da_dim_indicador(gold, view):
+    nulos, divergentes = _um(gold, f"""
+        SELECT count(*) FILTER (WHERE v.tipo_medida IS NULL),
+               count(*) FILTER (WHERE v.tipo_medida IS DISTINCT FROM d.tipo_medida)
+        FROM {view} v
+        LEFT JOIN silver.dim_indicador d USING (codigo_indicador)""")
+    assert (nulos, divergentes) == (0, 0)
+
