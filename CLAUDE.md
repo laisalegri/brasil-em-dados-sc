@@ -32,7 +32,7 @@ Os hashes entram no commit seguinte, e as datas previstas não mudam. Um cartão
 - Padrão de coleta e rastreabilidade: `docs/padrao_coleta.md`
 - `tests/` — pytest
 - `notebooks/` — EDA
-- `dashboards/powerbi/` (PBIP: modelo em TMDL e relatório em PBIR), `dashboards/streamlit/` (app e páginas)
+- `dashboards/powerbi/` (PBIP: modelo em TMDL e relatório em PBIR), `dashboards/streamlit/` (app e páginas; `requirements.txt` do Streamlit Community Cloud; `dados/`, a GOLD exportada em Parquet por `python -m brasil_em_dados.exportar_gold`, versionada como exceção à D02, decisão D40)
 - `docs/` — escopo, decisões, dicionário de dados, metodologia
 - `.claude/agents/` — subagents do projeto (versionados)
 - `reports/` — relatórios do agente de verificação, não versionados

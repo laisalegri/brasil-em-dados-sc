@@ -101,10 +101,10 @@ ui.tabela_dados("ECO3", pd.DataFrame({
 }))
 
 # -- ECO4 -----------------------------------------------------------------------------------------
-ui.visual("ECO4", "Onde houve saltos anuais de PIB nominal acima de 50%?")
+ui.visual("ECO4", f"Onde houve saltos anuais de PIB nominal acima de {t.LIMITE_SALTO}?")
 saltos = c.saltos_pib(c.recortar_regiao(dados.variacao_anual("pib_corrente"), f.cod_regiao,
                                         cadastro))
-ui.metricas([("Variações acima de 50% em módulo", t.inteiro(len(saltos))),
+ui.metricas([(t.ROTULO_SALTOS, t.inteiro(len(saltos))),
              ("Municípios", t.inteiro(saltos["cod_municipio"].nunique()))])
 st.markdown(f"**{t.titulo_saltos(len(saltos), saltos['cod_municipio'].nunique())}**")
 destacar = saltos["cod_municipio"] == f.cod_municipio

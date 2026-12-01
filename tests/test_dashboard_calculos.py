@@ -133,3 +133,13 @@ def test_participacao_2010_e_ano_deixa_sem_dado_quem_nao_existia_em_2010():
     tabela = c.participacao_2010_e_ano(serie, 2023)
     assert tabela["diferenca_pp"].iloc[0] == -40.0
     assert math.isnan(tabela["diferenca_pp"].iloc[1])
+
+
+def test_variacao_censo_territorios_agrupa_pelo_codigo():
+    estado = _agregado([("42", "SC", 2010, 100.0), ("42", "SC", 2022, 120.0)])
+    regioes = _agregado([("A", "Mesmo nome", 2010, 40.0), ("A", "Mesmo nome", 2022, 60.0),
+                         ("B", "Mesmo nome", 2010, 60.0), ("B", "Mesmo nome", 2022, 60.0)])
+    tabela = c.variacao_censo_territorios(regioes, estado)
+    assert pd.isna(tabela["cod_regiao"].iloc[0])  # o estado não tem região
+    assert tabela["cod_regiao"].iloc[1:].tolist() == ["A", "B"]
+    assert tabela["variacao_percentual"].tolist() == [20.0, 50.0, 0.0]

@@ -113,3 +113,15 @@ def test_consultas_dos_dashboards(engine_readonly):
     assert set(fontes["codigo_indicador"]) == set(catalogo.INDICADORES)
     cobertura = consultas.cobertura(engine_readonly)
     assert "sem_dado" not in set(cobertura["status"])  # só ausência esperada (regra 10)
+
+
+def test_cobertura_do_app_e_a_mesma_consulta_do_catalogo_do_agente():
+    """Os catálogos ficam separados (o do agente é fechado), mas o SQL tem de ser o mesmo."""
+    from brasil_em_dados.config import PASTA_CONSULTAS_VERIFICACAO
+
+    def corpo(arquivo):
+        linhas = arquivo.read_text(encoding="utf-8").splitlines()
+        return [l for l in linhas if l.strip() and not l.lstrip().startswith("--")]
+
+    assert corpo(PASTA_CONSULTAS_ANALISE / "cobertura.sql") == corpo(
+        PASTA_CONSULTAS_VERIFICACAO / "status_grade_gold.sql")

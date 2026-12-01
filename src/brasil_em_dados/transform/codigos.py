@@ -3,6 +3,9 @@
 from collections import Counter
 from collections.abc import Iterable
 
+# Pescaria Brava e Balneário Rincão, instalados em 2013 (regras 6, 10 e 13).
+CODIGOS_NOVOS = frozenset({"4212650", "4220000"})
+
 
 def mapear_codigos_6_para_7(codigos6: Iterable[str], cadastro7: Iterable[str]) -> dict[str, str]:
     """Mapeia cada código de 6 dígitos para o único código de 7 do cadastro; exige 1:1."""

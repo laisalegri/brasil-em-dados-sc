@@ -10,6 +10,7 @@ from typing import Any
 
 import pandas as pd
 
+from brasil_em_dados.analise.calculos import LIMITE_SALTO_PERCENTUAL
 from brasil_em_dados.analise.graficos import (
     FONTE_CENSOS,
     FONTE_ESTIMATIVA,
@@ -17,11 +18,12 @@ from brasil_em_dados.analise.graficos import (
     FONTE_PIB,
     formatar_habitantes,
     formatar_reais,
+    numero_br,
 )
 
 __all__ = [
     "FONTE_CENSOS", "FONTE_ESTIMATIVA", "FONTE_PER_CAPITA", "FONTE_PIB",
-    "formatar_habitantes", "formatar_reais",
+    "formatar_habitantes", "formatar_reais", "numero_br",
 ]
 
 SEM_DADO = "sem dado"
@@ -30,6 +32,9 @@ ROTULO_MEDIANA = "mediana entre os municípios"  # decisão D34: nunca "per capi
 RODAPE = "Fonte: IBGE (SIDRA e API de Pesquisas), elaboração própria."  # C9
 FONTE_PARTICIPACAO = "IBGE (PIB dos Municípios, SIDRA 5938; Censos, SIDRA 1378 e 4709)"
 ANOS_CENSO = (2010, 2022)
+# Corte dos saltos de PIB (alerta A1), escrito a partir da constante da análise: "50%".
+LIMITE_SALTO = f"{numero_br(LIMITE_SALTO_PERCENTUAL)}%"
+ROTULO_SALTOS = f"Variações acima de {LIMITE_SALTO} em módulo"
 
 # -- nota do modo Parquet (D40) -------------------------------------------------------------------
 
@@ -91,6 +96,7 @@ AVISO_CRICIUMA = ("Região de Criciúma: inclui os 2 municípios instalados em 2
 AVISO_NAO_INSTALADO = "Município instalado em 2013: sem dado antes disso (regras 6 e 10)."
 AVISO_REVISAO_2018 = ("2017→2018: revisão da projeção; a variação é calculada, mas o IBGE declara "
                       "comparáveis só 2013–2017 (regra 12).")
+# Marcações das quebras no app (C8); os notebooks usam analise.graficos.QUEBRAS_ESTIMATIVA.
 QUEBRAS_ESTIMATIVA = {2013: "quebra de série: nova projeção", 2018: "revisão da projeção"}  # C8
 
 # Sobre os dados (SOB2 e SOB3). O Power BI repete estes textos; um teste confere que são iguais.
@@ -118,12 +124,6 @@ DETALHES_REGRAS = "Detalhes em docs/limitacoes.md e docs/dashboards.md no reposi
 def ausente(valor: object) -> bool:
     """Valor ausente (None, NaN, NA)."""
     return valor is None or bool(pd.isna(valor))
-
-
-def numero_br(valor: float, casas: int = 0) -> str:
-    """Número no padrão brasileiro: 7610361 → '7.610.361'; 8.0984 → '8,0984'."""
-    texto = f"{abs(float(valor)):,.{casas}f}".replace(",", "_").replace(".", ",").replace("_", ".")
-    return f"−{texto}" if float(valor) < 0 else texto
 
 
 def ou_sem_dado(valor: object, formatar: Callable[[float], str]) -> str:
@@ -274,7 +274,7 @@ def titulo_per_capita(maior: str, valor_maior: float, menor: str, valor_menor: f
 
 def titulo_saltos(variacoes: int, municipios: int) -> str:
     """ECO4."""
-    return (f"{variacoes} variações anuais do PIB nominal passaram de 50% em módulo, em "
+    return (f"{variacoes} variações anuais do PIB nominal passaram de {LIMITE_SALTO} em módulo, em "
             f"{municipios} municípios")
 
 

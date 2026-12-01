@@ -131,3 +131,73 @@ def test_participacao_no_total_recusa_valor_ausente():
     df = pd.DataFrame({"nome_regiao": ["A", "B"], "ano": [2022, 2022], "valor": [None, 70.0]})
     with pytest.raises(ValueError, match="regra 5"):
         calculos.participacao_no_total(df)
+
+
+# -- regiões pelo código (regra 1) e regra 13 (D41/D42) -------------------------------------------
+
+def test_regioes_com_o_mesmo_nome_e_codigos_diferentes_nao_se_misturam():
+    df = pd.DataFrame({"cod_regiao": ["1", "1", "2", "2"], "nome_regiao": ["X", "X", "X", "X"],
+                       "ano": [2010, 2022, 2010, 2022], "valor": [100.0, 150.0, 200.0, 180.0]})
+    r = calculos.variacao_entre_anos(df, 2010, 2022)
+    assert list(r.columns[:3]) == ["nome_regiao", "valor_inicial", "valor_final"]
+    assert r["valor_inicial"].tolist() == [100.0, 200.0]  # dois grupos, não um com 300
+    p = calculos.participacao_no_total(df[df["ano"] == 2022])
+    assert list(p.columns) == ["nome_regiao", "valor", "participacao_percentual"]
+    assert p["valor"].tolist() == [180.0, 150.0]
+
+
+def test_saida_com_codigo_tem_as_mesmas_colunas_e_ordem_de_antes():
+    sem_codigo = pd.DataFrame({"nome_regiao": ["A", "A", "B", "B"], "ano": [2010, 2022] * 2,
+                               "valor": [100.0, 150.0, 200.0, 180.0]})
+    com_codigo = sem_codigo.assign(cod_regiao=["9", "9", "1", "1"])
+    pd.testing.assert_frame_equal(calculos.variacao_entre_anos(sem_codigo, 2010, 2022),
+                                  calculos.variacao_entre_anos(com_codigo, 2010, 2022))
+    pd.testing.assert_frame_equal(
+        calculos.participacao_no_total(sem_codigo[sem_codigo["ano"] == 2022]),
+        calculos.participacao_no_total(com_codigo[com_codigo["ano"] == 2022]))
+
+
+def _municipios_2012(indicador="pop_estimada"):
+    return pd.DataFrame({"cod_municipio": ["4205407", "4212650"], "nome_regiao": ["A", "B"],
+                         "codigo_indicador": [indicador] * 2, "ano": [2012, 2012],
+                         "valor": [10.0, 5.0]})
+
+
+@pytest.mark.parametrize("funcao", [
+    lambda df: calculos.variacao_entre_anos(df, 2012, 2012),
+    calculos.participacao_no_total,
+])
+def test_linhas_municipais_de_pop_estimada_2012_sao_recusadas(funcao):
+    with pytest.raises(ValueError, match="regra 13"):
+        funcao(_municipios_2012())
+
+
+def test_outros_indicadores_e_agregados_nao_sao_recusados():
+    calculos.recusar_soma_municipal_2012(_municipios_2012("pib_corrente"))
+    agregado = pd.DataFrame({"cod_regiao": ["42"], "nome_regiao": ["SC"], "ano": [2012],
+                             "valor": [6362734.0]})
+    calculos.recusar_soma_municipal_2012(agregado)
+    sem_valor = _municipios_2012().assign(valor=[10.0, None])  # municípios ainda não instalados
+    calculos.recusar_soma_municipal_2012(sem_valor)
+
+
+def test_outra_chave_agrupa_por_ela_mesmo_com_cod_regiao_presente():
+    df = pd.DataFrame({"cod_municipio": ["1", "1", "2", "2"], "cod_regiao": ["R"] * 4,
+                       "nome_regiao": ["X"] * 4, "ano": [2010, 2022] * 2,
+                       "valor": [10.0, 20.0, 30.0, 30.0]})
+    r = calculos.variacao_entre_anos(df, 2010, 2022, chave="cod_municipio")
+    assert sorted(r["cod_municipio"]) == ["1", "2"]  # por município, não pela região
+
+
+def test_codigo_com_dois_nomes_e_recusado():
+    df = pd.DataFrame({"cod_regiao": ["1", "1"], "nome_regiao": ["X", "Y"], "ano": [2022, 2022],
+                       "valor": [1.0, 2.0]})
+    with pytest.raises(ValueError, match="ambíguo"):
+        calculos.participacao_no_total(df)
+
+
+def test_regra_13_so_vale_para_os_anos_pedidos():
+    df = pd.concat([_municipios_2012(),
+                    _municipios_2012().assign(ano=2018), _municipios_2012().assign(ano=2023)])
+    r = calculos.variacao_entre_anos(df, 2018, 2023, chave="cod_municipio")
+    assert len(r) == 2

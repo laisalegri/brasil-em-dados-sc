@@ -13,6 +13,7 @@ As figuras são criadas com matplotlib.figure.Figure (sem pyplot): no notebook, 
 uma vez, ao ser a última expressão da célula.
 """
 
+import math
 from collections.abc import Callable, Sequence
 
 import pandas as pd
@@ -40,6 +41,8 @@ ROTULOS_BASES = {
     "2013_2017": "Base 2013–2017 (nova projeção)",
     "desde_2018": "Base desde 2018 (revisão)",
 }
+# Rótulos das quebras nos gráficos dos notebooks. O app usa outro texto, de propósito
+# (dashboard.textos.QUEBRAS_ESTIMATIVA, convenção C8 de docs/dashboards.md).
 QUEBRAS_ESTIMATIVA = {2013: "Quebra de nível (2013)", 2018: "Revisão da projeção (2018)"}
 
 FONTE_CENSOS = "IBGE (Censos 2010 e 2022; SIDRA, tabelas 1378 e 4709)"
@@ -55,9 +58,20 @@ Formatador = Callable[[float], str]
 
 # -- formatação de rótulos (só texto) -----------------------------------------------------------
 
-def _numero_br(valor: float, casas: int) -> str:
-    texto = f"{valor:,.{casas}f}"
-    return texto.replace(",", "_").replace(".", ",").replace("_", ".")
+def numero_br(valor: float, casas: int = 0, menos: str = "−") -> str:
+    """Número no padrão brasileiro: 7610361 → '7.610.361'; 8.0984 → '8,0984'.
+
+    Única implementação do projeto (notebooks e app). `menos` é o sinal dos negativos: '−' nos
+    rótulos e textos, '-' nas tabelas do pandas (configurar_tabelas).
+    """
+    numero = float(valor)
+    texto = f"{abs(numero):,.{casas}f}".replace(",", "_").replace(".", ",").replace("_", ".")
+    # Nas tabelas ('-'), o sinal segue o do pandas: -0.0 sai '-0,00'. Nos textos, '−0' nunca aparece.
+    if menos == "-":
+        negativo = math.copysign(1.0, numero) < 0 and not math.isnan(numero)
+    else:
+        negativo = numero < 0
+    return f"{menos}{texto}" if negativo else texto
 
 
 def formatar_reais(valor: float) -> str:
@@ -65,10 +79,10 @@ def formatar_reais(valor: float) -> str:
     sinal = "−" if valor < 0 else ""
     v = abs(valor)
     if v >= 1e9:
-        return f"{sinal}R$ {_numero_br(v / 1e9, 1)} bi"
+        return f"{sinal}R$ {numero_br(v / 1e9, 1)} bi"
     if v >= 1e6:
-        return f"{sinal}R$ {_numero_br(v / 1e6, 1)} mi"
-    return f"{sinal}R$ {_numero_br(v, 0)}"
+        return f"{sinal}R$ {numero_br(v / 1e6, 1)} mi"
+    return f"{sinal}R$ {numero_br(v, 0)}"
 
 
 def formatar_habitantes(valor: float) -> str:
@@ -76,21 +90,21 @@ def formatar_habitantes(valor: float) -> str:
     sinal = "−" if valor < 0 else ""
     v = abs(valor)
     if v >= 1e6:
-        return f"{sinal}{_numero_br(v / 1e6, 2)} mi"
+        return f"{sinal}{numero_br(v / 1e6, 2)} mi"
     if v >= 1e3:
-        return f"{sinal}{_numero_br(v / 1e3, 1)} mil"
-    return f"{sinal}{_numero_br(v, 0)}"
+        return f"{sinal}{numero_br(v / 1e3, 1)} mil"
+    return f"{sinal}{numero_br(v, 0)}"
 
 
 def formatar_percentual(valor: float, casas: int = 1) -> str:
     """'8,1%' e '−17,0%' (mesmo sinal de menos dos outros formatadores)."""
     sinal = "−" if valor < 0 else ""
-    return f"{sinal}{_numero_br(abs(valor), casas)}%"
+    return f"{sinal}{numero_br(abs(valor), casas)}%"
 
 
 def configurar_tabelas() -> None:
     """Mostra os números das tabelas do pandas no padrão brasileiro, sem notação científica."""
-    pd.options.display.float_format = lambda valor: _numero_br(valor, 2)
+    pd.options.display.float_format = lambda valor: numero_br(valor, 2, menos="-")
 
 
 def texto_fonte(fonte: str, nota: str | None = None) -> str:

@@ -78,15 +78,21 @@ def comparar_pib_populacao(pib_reg: pd.DataFrame, pib_est: pd.DataFrame, pop_reg
 
 
 def variacao_censo_territorios(regioes: pd.DataFrame, estado: pd.DataFrame) -> pd.DataFrame:
-    """POP3: Censo 2010, Censo 2022 e variação, com o estado na primeira linha."""
+    """POP3: Censo 2010, Censo 2022 e variação, com o estado na primeira linha.
+
+    As regiões são agrupadas pelo código (regra 1); o nome é só o rótulo em `territorio`.
+    """
+    grupos = [(None, "Santa Catarina", estado)]
+    grupos += [(cod, grupo["nome_regiao"].iloc[0], grupo)
+               for cod, grupo in regioes.groupby("cod_regiao")]
     linhas = []
-    for nome, grupo in [("Santa Catarina", estado), *regioes.groupby("nome_regiao")]:
+    for cod, nome, grupo in grupos:
         inicio, fim = valor_no_ano(grupo, 2010), valor_no_ano(grupo, 2022)
         var = None
         if inicio is not None and fim is not None and not pd.isna(inicio) and float(inicio) != 0:
             var = (float(fim) - float(inicio)) / float(inicio) * 100
-        linhas.append({"territorio": nome, "censo_2010": inicio, "censo_2022": fim,
-                       "variacao_percentual": var})
+        linhas.append({"cod_regiao": cod, "territorio": nome, "censo_2010": inicio,
+                       "censo_2022": fim, "variacao_percentual": var})
     tabela = pd.DataFrame(linhas)
     regioes_ordenadas = tabela.iloc[1:].sort_values("variacao_percentual", ascending=False)
     return pd.concat([tabela.iloc[:1], regioes_ordenadas]).reset_index(drop=True)

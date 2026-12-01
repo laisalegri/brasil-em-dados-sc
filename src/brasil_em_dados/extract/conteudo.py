@@ -12,12 +12,12 @@ from dataclasses import dataclass
 from typing import Any
 
 from brasil_em_dados.extract.erros import ErroValidacao
-from brasil_em_dados.transform.codigos import mapear_codigos_6_para_7
+from brasil_em_dados.transform.codigos import CODIGOS_NOVOS, mapear_codigos_6_para_7
 
 logger = logging.getLogger(__name__)
 
 N_MUNICIPIOS = 295
-CODIGOS_NOVOS = frozenset({"4212650", "4220000"})  # Pescaria Brava e Balneário Rincão
+# CODIGOS_NOVOS (Pescaria Brava e Balneário Rincão) vem de transform.codigos e segue importável daqui.
 COD_LOCALIDADES = "ibge_localidades_sc"
 COD_PESQUISAS = "pesquisas_38_i47001"
 MAX_EXEMPLOS = 5

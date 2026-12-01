@@ -155,3 +155,24 @@ def test_nota_da_exportacao_usa_o_fuso_gravado_e_avisa_mudancas_locais():
     assert t.nota_exportacao(metadados) == "Dados exportados em 30/11/2026."
     detalhada = t.nota_exportacao(metadados, detalhada=True)
     assert "commit abc1234 (com mudanças locais)" in detalhada and "coleta" not in detalhada
+
+
+def test_textos_do_limite_de_saltos_vem_da_constante():
+    from brasil_em_dados.analise.calculos import LIMITE_SALTO_PERCENTUAL
+
+    assert LIMITE_SALTO_PERCENTUAL == 50.0
+    assert float(LIMITE_SALTO_PERCENTUAL).is_integer()  # o texto usa 0 casas
+    assert t.LIMITE_SALTO == "50%"
+    assert t.ROTULO_SALTOS == "Variações acima de 50% em módulo"
+    assert t.titulo_saltos(61, 51) == ("61 variações anuais do PIB nominal passaram de 50% em "
+                                       "módulo, em 51 municípios")
+
+
+def test_numero_br_e_um_so_no_projeto():
+    from brasil_em_dados.analise import graficos
+
+    assert t.numero_br is graficos.numero_br
+    assert t.numero_br(-1234.5, 1) == "−1.234,5"
+    assert graficos.numero_br(-1234.5, 2, menos="-") == "-1.234,50"  # tabelas do pandas
+    assert graficos.numero_br(-0.0, 2, menos="-") == "-0,00"  # como antes, nas tabelas
+    assert t.numero_br(-0.0, 2) == "0,00"  # e como antes, nos textos

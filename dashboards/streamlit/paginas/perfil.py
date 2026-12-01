@@ -66,7 +66,7 @@ ui.avisos(t.AVISO_PIB_NOMINAL, t.AVISO_REVISAO_PIB)
 if not saltos.empty:
     anos = ", ".join(f"{a}→{b} ({t.variacao(v, 1)})" for a, b, v in
                      zip(saltos["ano_anterior"], saltos["ano"], saltos["variacao_percentual"]))
-    ui.avisos(f"Variações acima de 50% em módulo: {anos}. {t.AVISO_A1}")
+    ui.avisos(f"{t.ROTULO_SALTOS}: {anos}. {t.AVISO_A1}")
 tabela_pib = serie[["ano", "pib_corrente_reais"]].merge(
     var_pib[["ano", "variacao_percentual"]], on="ano", how="left", validate="one_to_one")
 ui.tabela_dados("PER2", pd.DataFrame({

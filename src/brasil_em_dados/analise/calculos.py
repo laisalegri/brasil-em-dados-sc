@@ -4,6 +4,8 @@ from dataclasses import dataclass
 
 import pandas as pd
 
+from brasil_em_dados.transform.codigos import CODIGOS_NOVOS  # 4212650 e 4220000, instalados em 2013
+
 LIMITE_SALTO_PERCENTUAL = 50.0  # mesmo corte da auditoria de qualidade (alerta A1)
 
 
@@ -41,12 +43,56 @@ def resumo(serie: pd.Series) -> Resumo:
                   float(s.quantile(0.75)), float(s.max()), int((s < 0).sum()))
 
 
+def recusar_soma_municipal_2012(df: pd.DataFrame) -> None:
+    """Recusa linhas municipais de pop_estimada 2012 de 4212650 e 4220000 (regra 13).
+
+    Somadas aos demais municípios, elas excedem o total de SC. Os totais e as participações de
+    estado e região vêm prontos de gold.agregado_regiao_ano, que já as exclui com aviso (D30).
+    """
+    if "cod_municipio" not in df.columns:
+        return  # agregados de estado ou região: sem linhas municipais
+    suspeitas = df[(df["ano"] == 2012) & df["cod_municipio"].isin(CODIGOS_NOVOS)
+                   & df["valor"].notna()]
+    if "codigo_indicador" in df.columns:
+        suspeitas = suspeitas[suspeitas["codigo_indicador"] == "pop_estimada"]
+    if not suspeitas.empty:
+        raise ValueError("Linhas municipais de 2012 de 4212650 e 4220000: somadas, excedem o total "
+                         "de SC (regra 13). Use os totais de gold.agregado_regiao_ano.")
+
+
+# Nome de território → coluna do código correspondente (regra 1: o nome nunca é chave).
+CODIGO_DO_NOME = {"nome_regiao": "cod_regiao"}
+
+
+def _grupo_e_rotulo(df: pd.DataFrame, rotulo: str) -> tuple[str, pd.Series | None]:
+    """Coluna de agrupamento e, quando ela é o código, o nome de cada código (rótulo).
+
+    Só um nome com código conhecido (CODIGO_DO_NOME) presente no DataFrame é trocado pelo código;
+    outra chave (ex.: cod_municipio) agrupa por ela mesma.
+    """
+    codigo = CODIGO_DO_NOME.get(rotulo)
+    if codigo is None or codigo not in df.columns:
+        return rotulo, None
+    pares = df[[codigo, rotulo]].drop_duplicates()
+    if pares[codigo].duplicated().any():
+        raise ValueError(f"{codigo} com mais de um {rotulo}: o rótulo seria ambíguo.")
+    return codigo, pares.set_index(codigo)[rotulo]
+
+
 def variacao_entre_anos(df: pd.DataFrame, ano_inicial: int, ano_final: int,
                         chave: str = "nome_regiao") -> pd.DataFrame:
-    """Valor nos dois anos, variação absoluta e percentual por `chave` (ex.: região)."""
+    """Valor nos dois anos, variação absoluta e percentual por território.
+
+    Com `chave` = nome_regiao e a coluna cod_regiao presente, agrupa pelo código (regra 1) e usa o
+    nome só como rótulo. A entrada esperada é gold.agregado_regiao_ano (regra 13).
+    """
     recorte = df[df["ano"].isin([ano_inicial, ano_final])]
+    recusar_soma_municipal_2012(recorte)  # só os anos pedidos
+    grupo, rotulos = _grupo_e_rotulo(recorte, chave)
     # min_count=1: um grupo só com ausências soma NaN, nunca 0 (regra 5).
-    tabela = recorte.groupby([chave, "ano"])["valor"].sum(min_count=1).unstack("ano")
+    tabela = recorte.groupby([grupo, "ano"])["valor"].sum(min_count=1).unstack("ano")
+    if rotulos is not None:
+        tabela.index = pd.Index(rotulos.loc[tabela.index].to_numpy(), name=chave)
     faltando = {ano_inicial, ano_final} - set(tabela.columns)
     if faltando:
         raise ValueError(f"Anos ausentes nos dados: {sorted(faltando)}")
@@ -62,13 +108,21 @@ def variacao_entre_anos(df: pd.DataFrame, ano_inicial: int, ano_final: int,
 
 
 def participacao_no_total(df: pd.DataFrame, chave: str = "nome_regiao") -> pd.DataFrame:
-    """Participação (%) de cada `chave` na soma de `valor` (um ano por vez)."""
+    """Participação (%) de cada território na soma de `valor` (um ano por vez).
+
+    Com `chave` = nome_regiao e a coluna cod_regiao presente, agrupa pelo código (regra 1) e usa o
+    nome só como rótulo. A entrada esperada é gold.agregado_regiao_ano (regra 13).
+    """
     if df["ano"].nunique() != 1:
         raise ValueError("participacao_no_total espera um único ano.")
+    recusar_soma_municipal_2012(df)
     if df["valor"].isna().any():
         raise ValueError("Há valor ausente: a participação no total não trata ausência como zero "
                          "(regra 5).")
-    soma = df.groupby(chave, as_index=False)["valor"].sum()
+    grupo, rotulos = _grupo_e_rotulo(df, chave)
+    soma = df.groupby(grupo, as_index=False)["valor"].sum()
+    if rotulos is not None:
+        soma = soma.assign(**{chave: rotulos.loc[soma[grupo]].to_numpy()})[[chave, "valor"]]
     soma["participacao_percentual"] = soma["valor"] / soma["valor"].sum() * 100
     return soma.sort_values("participacao_percentual", ascending=False).reset_index(drop=True)
 

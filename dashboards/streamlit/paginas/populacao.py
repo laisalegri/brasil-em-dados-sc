@@ -93,7 +93,7 @@ ui.grafico(figuras.barras_horizontais(
                                   regioes["variacao_percentual"].iloc[-1]),
     rotulo_eixo="Variação da população entre os Censos 2010 e 2022 (%)", fonte=t.FONTE_CENSOS,
     formatar=lambda v: t.variacao(v, 1),
-    cores=figuras.cores_destaque(regioes["territorio"].tolist(), f.nome_regiao)))
+    cores=figuras.cores_destaque(regioes["cod_regiao"].tolist(), f.cod_regiao)))  # regra 1
 ui.avisos(t.AVISO_CRICIUMA)
 ui.tabela_dados("POP3", pd.DataFrame({
     "Território": territorios["territorio"],
