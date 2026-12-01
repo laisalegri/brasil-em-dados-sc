@@ -229,8 +229,6 @@ Comando: `python -m brasil_em_dados.verificacao [--coleta] [--carga] [--gold]`.
 
 | Item | Cartão |
 |---|---|
-| Execução do pipeline do zero com o agente de verificação, prints no README e publicação no GitHub | D39 |
-| Streamlit publicado (extensão) | D40 |
 | Testes de classe ALERTA propostos no relatório de qualidade (seção 6.3) | não planejado |
 
 ## 12. Documentos de referência

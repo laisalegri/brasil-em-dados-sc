@@ -48,14 +48,19 @@ Fonte do plano: quadro do Trello. O CSV exportado do quadro, usado para gerar a 
 | ✅ | **D38** Revisão final com subagents | Integração e entrega | 24/12/26 | 26/11/26 | Rodar revisor-de-codigo e documentador no repositório inteiro; aplicar correções. |
 | ✅ | **D39** Pipeline do zero, README e portfólio | Integração e entrega | 26/12/26 | 30/11/26 | Executar pipeline do zero com o agente de verificação, rodar testes, revisar README e publicar no GitHub. |
 | ✅ | **D40** Publicar Streamlit (extensão) | Extensão | 28/12/26 | 30/11/26 | Exportar GOLD para Parquet/DuckDB e publicar no Streamlit Community Cloud, sem agente. |
-| ⬜ | **D41** Reserva | Reserva | 29/12/26 | — | Dia livre para absorver atrasos. |
-| ⬜ | **D42** Reserva | Reserva | 30/12/26 | — | Dia livre para absorver atrasos. |
+| ✅ | **D41** Reserva | Reserva | 29/12/26 | 01/12/26 | Dia livre para absorver atrasos. |
+| ✅ | **D42** Reserva | Reserva | 30/12/26 | 01/12/26 | Dia livre para absorver atrasos. |
 
 O MVP fecha no D39 (26/12/26). D40 é extensão (publicar Streamlit) e D41–D42 são reserva.
 
 ### Pendências para o D41/D42 (das revisões do D38 e do D39)
 
 Achados das revisões do D38 e do D39 que não bloqueiam o MVP. Nenhum muda dados nem números de referência.
+
+**Situação em 01/12/2026:** os 13 itens foram resolvidos no D41/D42 (commits na tabela "Entregas e commits por cartão"). Ficaram duas ressalvas, cobertas por teste:
+
+- **Item 1:** os avisos têm uma fonte só, `dashboard/textos.py`, e o `ajustar_medidas_tmdl.py` escreve as medidas `Aviso ...` a partir dela. As caixas de texto de aviso do PBIR continuam sendo cópias, porque o `gerar_pbir.py` não pode rodar sobre o PBIP atual (D35); um teste confere que são iguais.
+- **Item 5:** os nomes das medidas ECO4 e R13 continuam com "50%" escrito, porque renomear quebraria os visuais; um teste confere que o corte e os textos das medidas são `LIMITE_SALTO_PERCENTUAL`.
 
 1. Centralizar os textos de aviso, hoje em `dashboard/textos.py`, nas medidas `Aviso ...` do `Medidas.tmdl` e no `gerar_pbir.py`. Até lá, `tests/test_powerbi.py` garante que são iguais.
 2. Centralizar formatadores, paleta e quebras de base da estimativa, repetidos em `analise/graficos.py`, `dashboard/textos.py`, `dashboard/calculos.py`, `dashboard/figuras.py` e `scripts/powerbi/gerar_pbir.py`.
@@ -78,7 +83,7 @@ As datas realizadas foram reconstruídas em 20/11/2026 a partir do `git log` e d
 - **Consulta usada:** `TZ=America/Sao_Paulo git log --date=format-local:'%d/%m/%Y %H:%M'`.
 - **Atribuição dos commits:** as mensagens não citam o cartão. Cada commit foi atribuído pelo cartão que ele marcou como ✅ no cronograma e pelos arquivos que alterou.
 
-### Resumo (até 30/11/2026)
+### Resumo (até 01/12/2026)
 
 | | Previsto | Realizado |
 |---|---|---|
@@ -87,7 +92,8 @@ As datas realizadas foram reconstruídas em 20/11/2026 a partir do `git log` e d
 | Cartões D34 a D38 | 5 cartões (19, 21, 22, 23 e 24/12) | Concluídos em 24/11 (D34) e 26/11 (D35 a D38) |
 | Cartão D39 | 26/12 | Concluído em 30/11 |
 | Cartão D40 (extensão) | 28/12 | Concluído em 30/11: app publicado em https://brasil-em-dados-sc.streamlit.app/ |
-| Cartões pendentes | — | 2 (D41 e D42, reserva) |
+| Cartões D41–D42 (reserva) | 29 e 30/12 | Concluídos em 01/12: as 13 pendências das revisões do D38 e do D39 |
+| Cartões pendentes | — | Nenhum |
 | Fechamento do MVP | D39, em 26/12 | Concluído em 30/11: os 13 critérios de sucesso do escopo atendidos |
 
 Os dias de trabalho realizados contam só os dias com commit; um dia de trabalho sem commit não aparece no git. Cada cartão previa 3 horas.
@@ -156,6 +162,8 @@ Os dias de trabalho realizados contam só os dias com commit; um dia de trabalho
 | D38 | Revisão final: revisor-de-codigo (nenhum bloqueante; importantes corrigidos: verificador do PBIR sem falso OK, trava no `gerar_pbir.py`, teste de igualdade dos avisos e do Sobre entre Streamlit e Power BI, testes dos scripts e das figuras e títulos sem teste), documentador (metodologia, limitações, dicionário, escopo com os critérios de sucesso marcados, CLAUDE.md, dashboards.md), varredura do histórico do git sem credenciais, agente de verificação e revisor de qualidade sem ERRO; `lock_timeout` no teste da GOLD; versões das dependências diretas fixadas; pendências para o D41/D42 | `edf6d2c` |
 | D39 | Comando único `python -m brasil_em_dados.pipeline` (DDL, coleta, carga e GOLD; para na primeira falha) com testes; pipeline do zero num clone limpo do GitHub (17,0 s; pytest com 1070 testes; agente com `--coleta --carga --gold` sem ERRO; R01–R15 e fato idênticos ao banco principal) em `docs/pipeline_do_zero.md`; teste de conexão com o banco configurado e o dono `bed_app`; tema claro e estatísticas de uso desligadas no Streamlit; prints do Streamlit, do Power BI e da EDA; README de portfólio; LICENSE MIT; repositório público desde o início, sem credenciais versionadas; critérios 5, 11, 12 e 13 do escopo; decisão D39 | `c383239`, `051eef5`, `b65a0a7` |
 | D40 | App Streamlit publicado no Community Cloud (https://brasil-em-dados-sc.streamlit.app/): `python -m brasil_em_dados.exportar_gold` (7 views da GOLD em Parquet, `DECIMAL` exato, arquivos determinísticos, `metadados.json`), `FonteParquet` com DuckDB rodando os mesmos `sql/analise/`, `BED_FONTE` (`postgres` ou `parquet`, sem banco nem `.env` no modo Parquet), data da exportação no rodapé e na página Sobre, mensagem de erro para visitantes no modo Parquet, `dashboards/streamlit/requirements.txt`, testes nas duas fontes (cada consulta, R01–R15 e telas), teste num `.venv` novo, conferência do app publicado e decisão D40 | `488eda1`, `55bf7f3`, `d200922` |
+| D41 | Reserva usada, com o D42, para as 13 pendências das revisões do D38 e do D39, em cinco blocos. Bloco 1: regiões agrupadas pelo código, regra 13 recusada em `variacao_entre_anos` e `participacao_no_total`, `numero_br` único, limite de 50% vindo de `LIMITE_SALTO_PERCENTUAL`, `CODIGOS_NOVOS` em `transform.codigos` e teste da consulta de cobertura repetida. Bloco 2: SQL fixo em `sql/internas/` com `sql_interno.ler` e as exceções na decisão D41/D42, listas de credenciais importadas no script de estudo, variável `banco` do psql no `00_banco_e_usuarios.sql` e o `RuntimeWarning` do zmq eliminado. Bloco 3: testes T19–T28 da GOLD | `e5f4b7e`, `d19a447`, `03033bf` |
+| D42 | Bloco 4 (Power BI, com o Desktop fechado e sem rodar o `gerar_pbir.py`): medidas `Aviso ...` e `PER3b Título` escritas a partir de `dashboard/textos.py`, título do PER3b sem "sem dado pessoas", aviso do denominador com a relação do TCU de 2023 no app, no TMDL e nas três caixas de aviso, paleta importada no gerador e testes das caixas de aviso e do corte de 50%. Bloco 5: `silver.ano_esperado_serie` (`05_ano_esperado_serie.sql`), carregada pelo `load dimensoes` a partir de `extract/conteudo.py`, e grade da GOLD lendo os anos dela (GOLD, Parquet e R01–R15 idênticos) e decisão D41/D42 | `2e3850e`, `542bc91` |
 
 Commit fora de cartão: `12d0db4` (12/11/2026), um ajuste do texto do cronograma (fonte do quadro e datas previstas).
 
