@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 
 from brasil_em_dados.config import RAIZ_PROJETO
 from brasil_em_dados.load.dimensoes import (
+    ANO_ESPERADO_SERIE,
     DIM_INDICADOR,
     DIM_MUNICIPIO,
     DIM_SERIE,
@@ -24,6 +25,7 @@ from brasil_em_dados.load.dimensoes import (
     upsert,
 )
 from brasil_em_dados.transform.dimensoes import (
+    linhas_ano_esperado_serie,
     linhas_dim_indicador,
     linhas_dim_municipio,
     linhas_dim_serie,
@@ -62,6 +64,7 @@ def test_segunda_carga_nao_muda_nada(carregada):
         assert (resumo.inseridas, resumo.atualizadas) == (0, 0), resumo.texto()
     assert segunda["silver.dim_indicador"].inalteradas == 4
     assert segunda["silver.dim_serie"].inalteradas == 5
+    assert segunda["silver.ano_esperado_serie"].inalteradas == 41
     assert segunda["silver.dim_municipio"].inalteradas == 5
 
 
@@ -128,7 +131,7 @@ def test_falha_na_ultima_tabela_desfaz_as_anteriores(carregada):
     linhas = preparar_linhas(AMOSTRA)
     _, indicadores = linhas[0]
     indicadores[0] = {**indicadores[0], "descricao": "descrição alterada no teste"}
-    _, municipios = linhas[2]
+    _, municipios = linhas[-1]  # dim_municipio é a última
     municipios[0] = {**municipios[0], "cod_microrregiao": "4299"}  # micro tem 5 dígitos
     sql_descricao = ("SELECT descricao FROM silver.dim_indicador "
                      f"WHERE codigo_indicador = '{indicadores[0]['codigo_indicador']}'")
@@ -139,3 +142,17 @@ def test_falha_na_ultima_tabela_desfaz_as_anteriores(carregada):
             carregar_dimensoes(carregada, linhas)
 
     assert _valor(carregada, sql_descricao) == antes
+
+
+def test_anos_esperados_carregados_sao_os_da_coleta(carregada):
+    no_banco = carregada.execute(text(
+        "SELECT cod_serie, ano FROM silver.ano_esperado_serie")).all()
+    assert {tuple(l) for l in no_banco} == {
+        (l["cod_serie"], l["ano"]) for l in linhas_ano_esperado_serie()}
+
+
+def test_ano_esperado_que_sai_da_fonte_e_mantido(carregada):
+    # Tabela só de chave: ON CONFLICT DO NOTHING; nada é apagado (ano que sai fica no banco).
+    linhas = [l for l in linhas_ano_esperado_serie() if l["ano"] != 2010]
+    resumo = upsert(carregada, ANO_ESPERADO_SERIE, linhas)
+    assert (resumo.inseridas, resumo.atualizadas, resumo.so_no_banco) == (0, 0, 3)  # 2010 de 1378, 5938 e Pesquisas

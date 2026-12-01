@@ -73,7 +73,7 @@ Chave única: (`cod_municipio`, `codigo_indicador`, `ano`).
 
 ### 1.4 Implementação no banco (D18/D19)
 
-Todas as tabelas ficam no schema `silver` (DDL em `sql/ddl/02_dimensoes.sql` e `03_fato_e_controle.sql`; o `04_comentario_data_coleta.sql` atualiza o comentário de `data_coleta`, D21). Os arquivos aplicados ficam registrados em `public.ddl_aplicado`. O schema `gold` tem só views, descritas na seção 1.5 (D30).
+Todas as tabelas ficam no schema `silver` (DDL em `sql/ddl/02_dimensoes.sql` e `03_fato_e_controle.sql`; o `04_comentario_data_coleta.sql` atualiza o comentário de `data_coleta`, D21; o `05_ano_esperado_serie.sql` cria a tabela de anos esperados, D41/D42). Os arquivos aplicados ficam registrados em `public.ddl_aplicado`. O schema `gold` tem só views, descritas na seção 1.5 (D30).
 
 **Tipos definidos no DDL:**
 
@@ -94,6 +94,7 @@ Todas as tabelas ficam no schema `silver` (DDL em `sql/ddl/02_dimensoes.sql` e `
 | `dim_serie` | `fonte` em (`sidra`, `api_pesquisas`); `fator_conversao > 0`; `url_extrator` começa com `https://`; `UNIQUE (cod_serie, codigo_indicador)`; FK para `dim_indicador`. |
 | `fato_indicador_municipio` | PK (`cod_municipio`, `codigo_indicador`, `ano`); `ano` de 2010 a 2023; `cod_municipio` `^42[0-9]{5}$`; `CHECK (valor IS NOT NULL OR sinal_origem IS NOT NULL)`; `sinal_origem` em (`-`, `...`, `..`) ou uma letra de `A` a `Z`; valor numérico sem sinal, exceto `-` com valor 0 (SIDRA); FKs para `dim_municipio`, `dim_indicador` e, composta (`cod_serie`, `codigo_indicador`), para `dim_serie`. Índice em (`codigo_indicador`, `ano`). |
 | `controle_execucao` | `id_execucao` (identidade) como PK; `status` em (`sucesso`, `falha`); sucesso exige `arquivo` e `n_registros` e não tem `erro`; falha exige `erro` e não tem `arquivo`; `fim >= inicio`; `n_registros >= 0`; `UNIQUE (cod_serie, inicio)`. Sem FK para `dim_serie`, porque inclui `ibge_localidades_sc`. Campos de `docs/padrao_coleta.md`, seção 9. |
+| `ano_esperado_serie` | PK (`cod_serie`, `ano`); FK para `dim_serie`; `ano` de 2010 a 2023. Anos que cada série deve ter (41 pares), carregados de `extract/conteudo.py` pelo `load dimensoes`; definem os anos da grade da GOLD (D41/D42). |
 
 Não podem ser texto vazio: `nome_municipio`, `nome`, `descricao`, `unidade_armazenada` e `unidade_origem`. O schema `public` guarda só `public.ddl_aplicado`, o registro dos arquivos de `sql/ddl/` já aplicados (D18/D19).
 
@@ -104,7 +105,7 @@ Views no schema `gold`, recriadas por `python -m brasil_em_dados.db.aplicar_gold
 | View | Grão | Colunas principais |
 |---|---|---|
 | `dim_municipio` | município (295) | as duas hierarquias; `ano_instalacao` (só 4212650 e 4220000: 2013) |
-| `grade_indicador_municipio_ano` | município × indicador × ano publicado (12.095) | `valor`, `sinal_origem`, `status` (`com_valor`, `municipio_nao_instalado`, `sem_dado`), `aviso`, `base_estimativa` (só `pop_estimada`; fonte única), `unidade`, `tipo_medida`, `fonte`, `cod_serie`, `data_referencia`, `data_coleta` |
+| `grade_indicador_municipio_ano` | município × indicador × ano esperado (`ano_esperado_serie`; 12.095) | `valor`, `sinal_origem`, `status` (`com_valor`, `municipio_nao_instalado`, `sem_dado`), `aviso`, `base_estimativa` (só `pop_estimada`; fonte única), `unidade`, `tipo_medida`, `fonte`, `cod_serie`, `data_referencia`, `data_coleta` |
 | `painel_municipio_ano` | município × ano, 2010–2023 (4.130) | `pop_estimada`, `base_estimativa` (`ate_2012`, `2013_2017`, `desde_2018`), `pop_censo`, `pib_corrente_reais`, `pib_per_capita_reais`, `aviso` |
 | `variacao_populacao_censo` | município (295) | Censo 2010, Censo 2022, variação absoluta e %, `motivo` |
 | `variacao_anual` | município × indicador × ano (`pop_estimada`, `pib_corrente`) | bases dos dois anos, variação absoluta e %, `comparavel` (`NULL` sem um dos valores), `motivo`; PIB nominal |

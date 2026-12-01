@@ -2,7 +2,7 @@
 
 Uso: python -m brasil_em_dados.load {dimensoes,fato,tudo}
 
-- dimensoes: dim_indicador, dim_serie e dim_municipio (D20).
+- dimensoes: dim_indicador, dim_serie, ano_esperado_serie (D41/D42) e dim_municipio (D20).
 - fato: fato_indicador_municipio e controle_execucao (D21).
 - tudo: dimensoes + fato + controle, numa transação só.
 Em qualquer erro, a transação é desfeita e nada fica gravado.

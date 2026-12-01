@@ -9,6 +9,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from brasil_em_dados.extract import catalogo
+from brasil_em_dados.extract.conteudo import ANOS_ESPERADOS
 
 _CODIGO_SC = re.compile(r"42\d{5}")
 UF_SC = "42"
@@ -27,6 +28,7 @@ COLUNAS_DIM_INDICADOR = ("codigo_indicador", "nome", "unidade_armazenada", "tipo
 COLUNAS_DIM_SERIE = ("cod_serie", "codigo_indicador", "fonte", "tabela_ou_pesquisa",
                      "variavel_ou_indicador", "unidade_origem", "fator_conversao",
                      "data_referencia", "url_extrator")
+COLUNAS_ANO_ESPERADO_SERIE = ("cod_serie", "ano")
 
 
 class ErroTransformacao(ValueError):
@@ -111,4 +113,20 @@ def linhas_dim_serie(series: Iterable[catalogo.FonteColeta] | None = None) -> li
         if faltando:
             raise ErroTransformacao(f"Série {serie.cod_serie} sem {faltando} no catálogo")
         linhas.append(linha)
+    return linhas
+
+
+def linhas_ano_esperado_serie(
+    series: Iterable[catalogo.FonteColeta] | None = None,
+    anos_esperados: Mapping[str, Iterable[int]] = ANOS_ESPERADOS,
+) -> list[dict[str, Any]]:
+    """Linhas (cod_serie, ano) dos anos esperados; toda série do catálogo precisa ter anos."""
+    fonte = catalogo.series() if series is None else series
+    linhas = []
+    for serie in fonte:
+        anos = sorted(anos_esperados.get(serie.cod_serie, ()))
+        if not anos:
+            raise ErroTransformacao(f"Série {serie.cod_serie} sem anos esperados em "
+                                    "extract/conteudo.py")
+        linhas += [{"cod_serie": serie.cod_serie, "ano": ano} for ano in anos]
     return linhas

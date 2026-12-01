@@ -36,7 +36,7 @@ NAO_NULO = "23502"     # not_null_violation
 ESTOURO = "22003"      # numeric_value_out_of_range
 
 TABELAS_SILVER = ["dim_municipio", "dim_indicador", "dim_serie",
-                  "fato_indicador_municipio", "controle_execucao"]
+                  "fato_indicador_municipio", "controle_execucao", "ano_esperado_serie"]
 AGORA = datetime(2026, 11, 17, 12, 0, tzinfo=timezone.utc)
 
 MUNICIPIO = {
@@ -364,3 +364,22 @@ def test_acl_barra_create_do_readonly_na_gold_mesmo_em_transacao_de_escrita(engi
     sqlstate = sqlstate_em_transacao_desfeita(engine_readonly, _como_leitura_e_escrita(
         lambda conexao: conexao.execute(text("CREATE TABLE gold.teste_readonly (x integer)"))))
     assert sqlstate == SQLSTATE_SEM_PRIVILEGIO
+
+
+# --- ano_esperado_serie (D41/D42) ---------------------------------------------------------------
+
+@pytest.mark.parametrize("linha, esperado", [
+    pytest.param({"cod_serie": "teste_serie_inexistente", "ano": 2015}, FK, id="serie-inexistente"),
+    pytest.param({"cod_serie": "teste_serie_pop", "ano": 2009}, CHECK, id="ano-antes-de-2010"),
+    pytest.param({"cod_serie": "teste_serie_pop", "ano": 2024}, CHECK, id="ano-depois-de-2023"),
+    pytest.param({"cod_serie": "teste_serie_pop", "ano": None}, NAO_NULO, id="ano-nulo"),
+])
+def test_ano_esperado_invalido_e_barrado(silver, linha, esperado):
+    assert sqlstate_em_savepoint(silver, lambda: _inserir(silver, "ano_esperado_serie", linha)) \
+        == esperado
+
+
+def test_ano_esperado_repetido_e_barrado(silver):
+    _inserir(silver, "ano_esperado_serie", {"cod_serie": "teste_serie_pop", "ano": 2015})
+    assert sqlstate_em_savepoint(silver, lambda: _inserir(
+        silver, "ano_esperado_serie", {"cod_serie": "teste_serie_pop", "ano": 2015})) == UNICA

@@ -2,6 +2,19 @@
 
 Decisões de projeto, da mais recente para a mais antiga. Cada entrada registra o que foi decidido, por quê e o que fica de fora.
 
+## 2026-12-01 — D41/D42: tabela de anos esperados por série
+
+- **Decisão:** a tabela `silver.ano_esperado_serie` (`cod_serie`, `ano`) guarda os anos que cada série deve ter. Ela é criada por `sql/ddl/05_ano_esperado_serie.sql` e preenchida pelo `python -m brasil_em_dados.load dimensoes`.
+  - **Origem dos anos:** `extract/conteudo.py` (`ANOS_ESPERADOS`), a partir das mesmas regras que a coleta usa para validar a fonte (`REGRAS_SIDRA` e `ANOS_PESQUISAS`). São 41 pares: estimativa 2011–2021, Censos 2010 e 2022, PIB e per capita 2010–2023.
+  - **Grade da GOLD:** a CTE `anos` de `gold.grade_indicador_municipio_ano` passa a ler essa tabela, juntada à `dim_serie` para obter o indicador, e não mais a fato.
+  - **Carga:** a tabela só tem chave, então o upsert genérico usa `ON CONFLICT DO NOTHING`. Como nas outras tabelas, nada é apagado: um ano retirado de `conteudo.py` continua no banco, com aviso no log, e segue na grade (como `sem_dado`, se a fato não o tiver). Para tirá-lo, é preciso um `DELETE` manual, feito a pedido da autora.
+  - **Ordem dos comandos:** `aplicar_ddl`, depois `load dimensoes` (ou `tudo`), depois `aplicar_gold`. Com a tabela vazia, a grade e as views que dependem dela ficam vazias; os testes pegam esse caso.
+- **Por quê:** antes, um ano que sumisse inteiro da fato sumia também da grade, sem status `sem_dado`, e só o teste de tamanho percebia (pendência do D30). Agora esse ano aparece como `sem_dado` nos 295 municípios. Com isso, o teste de cobertura falha (regra 10), as variações ficam `NULL` e os agregados ficam `NULL`, com `municipios_sem_valor` = 295.
+- **Consequência:**
+  - Com os dados atuais, nada mudou: as 7 views da GOLD têm as mesmas linhas e o mesmo conteúdo (md5 conferido antes e depois), a grade continua com 12.095 linhas, os Parquet reexportados saíram idênticos, R01–R15 seguem iguais e o Power BI não precisou de mudança.
+  - Uma linha da fato fora dos anos esperados não entra na grade; o teste T19 (grade igual à fato) pega esse caso.
+  - Os testes simulam um ano esperado sem linha na fato, numa transação desfeita.
+
 ## 2026-11-30 — D41/D42: SQL fixo em arquivos e exceções
 
 - **Decisão:** o SQL fixo que o próprio código usa sai do Python para `sql/internas/`, um arquivo por consulta, com a descrição na primeira linha, lido por `brasil_em_dados.sql_interno.ler`. Os arquivos são:
@@ -294,7 +307,7 @@ Decisões de projeto, da mais recente para a mais antiga. Cada entrada registra 
   - **Operação:**
     - depois de editar um arquivo de `sql/gold/`, é preciso rodar o `aplicar_gold` de novo, porque o banco não se atualiza sozinho;
     - uma view removida ou renomeada nos arquivos continua no banco (o aplicador só avisa no log). A remoção é um `DROP VIEW` manual, feito a pedido da autora.
-  - **Pendência para a reserva (D41/D42):** uma tabela versionada de anos esperados por série. Hoje, a grade deriva os anos da própria fato, e um ano que sumir inteiro some da grade sem status `sem_dado`. O teste de tamanho da grade pega esse caso, mas a view não o sinaliza. Essa tabela é uma decisão de modelagem.
+  - **Pendência para a reserva (D41/D42):** uma tabela versionada de anos esperados por série. Na época, a grade derivava os anos da própria fato, e um ano que sumisse inteiro sumia da grade sem status `sem_dado`. Resolvida em 01/12/2026 com `silver.ano_esperado_serie` (decisão "D41/D42: tabela de anos esperados por série").
 - **Por quê:**
   - **2013 e 2018 tratados de forma diferente:**
     - Em 2013, a nova projeção muda o nível da série: SC já fica 2,80% acima da estimativa publicada para 2012, e o salto aparece em todos os municípios. Uma variação calculada seria lida como crescimento, então fica `NULL`.

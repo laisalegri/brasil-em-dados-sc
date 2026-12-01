@@ -160,10 +160,17 @@ def erro_mudanca_proibida(espec: EspecTabela, proibidas: list[Mudanca]) -> ErroC
 # --- gravação -----------------------------------------------------------------------------------
 
 def sql_upsert(espec: EspecTabela, n_linhas: int) -> str:
-    """INSERT de várias linhas com ON CONFLICT que só atualiza quando algo comparado mudou."""
+    """INSERT de várias linhas com ON CONFLICT que só atualiza quando algo comparado mudou.
+
+    Tabela só de chave (sem coluna para atualizar): ON CONFLICT DO NOTHING.
+    """
     colunas = ", ".join(espec.colunas)
     valores = ", ".join(
         "(" + ", ".join(f":{c}_{i}" for c in espec.colunas) + ")" for i in range(n_linhas))
+    if not espec.nao_chave:
+        return (f"INSERT INTO {espec.nome} ({colunas}) VALUES {valores} "
+                f"ON CONFLICT ({', '.join(espec.chave)}) DO NOTHING "
+                f"RETURNING {', '.join(espec.chave)}, (xmax = 0) AS inserida")
     atribuicoes = ", ".join(f"{c} = EXCLUDED.{c}" for c in espec.nao_chave)
     atuais = ", ".join(f"{espec.nome}.{c}" for c in espec.colunas_comparadas)
     novos = ", ".join(f"EXCLUDED.{c}" for c in espec.colunas_comparadas)

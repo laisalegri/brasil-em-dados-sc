@@ -490,3 +490,34 @@ def test_t28_tipo_medida_sem_nulo_e_igual_ao_da_dim_indicador(gold, view):
         LEFT JOIN silver.dim_indicador d USING (codigo_indicador)""")
     assert (nulos, divergentes) == (0, 0)
 
+
+# 12. Anos esperados por série (silver.ano_esperado_serie; D41/D42) -----------------------------
+
+def test_anos_da_grade_sao_os_anos_esperados(gold):
+    fora, faltando = _um(gold, """
+        WITH grade AS (SELECT DISTINCT cod_serie, ano FROM gold.grade_indicador_municipio_ano)
+        SELECT (SELECT count(*) FROM grade g WHERE NOT EXISTS (
+                    SELECT 1 FROM silver.ano_esperado_serie e
+                    WHERE e.cod_serie = g.cod_serie AND e.ano = g.ano)),
+               (SELECT count(*) FROM silver.ano_esperado_serie e WHERE NOT EXISTS (
+                    SELECT 1 FROM grade g WHERE g.cod_serie = e.cod_serie AND g.ano = e.ano))""")
+    assert (fora, faltando) == (0, 0)
+    assert _um(gold, "SELECT count(*) FROM silver.ano_esperado_serie")[0] == 41
+
+
+def test_ano_esperado_sem_linha_na_fato_vira_sem_dado(gold):
+    # Simula um ano que a fonte deixou de publicar: 2022 passa a ser esperado na estimativa
+    # (6579 vai até 2021), sem nenhuma linha na fato. Transação desfeita: nada fica no banco.
+    gold.execute(text("INSERT INTO silver.ano_esperado_serie (cod_serie, ano) "
+                      "VALUES ('sidra_6579_v9324', 2022)"))
+    linhas, sem_dado, total = _um(gold, """
+        SELECT count(*), count(*) FILTER (WHERE status = 'sem_dado' AND valor IS NULL),
+               (SELECT count(*) FROM gold.grade_indicador_municipio_ano)
+        FROM gold.grade_indicador_municipio_ano
+        WHERE codigo_indicador = 'pop_estimada' AND ano = 2022""")
+    assert (linhas, sem_dado, total) == (N_MUNICIPIOS, N_MUNICIPIOS, 12095 + N_MUNICIPIOS)
+    sem_valor = _um(gold, """
+        SELECT municipios_sem_valor, valor FROM gold.agregado_regiao_ano
+        WHERE nivel = 'estado' AND codigo_indicador = 'pop_estimada' AND ano = 2022""")
+    assert tuple(sem_valor) == (N_MUNICIPIOS, None)  # ausência é NULL, nunca zero (regra 5)
+

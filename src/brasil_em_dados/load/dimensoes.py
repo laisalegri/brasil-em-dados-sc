@@ -2,6 +2,7 @@
 
 - dim_municipio vem da última coleta válida de ibge_localidades_sc na RAW, revalidada.
 - dim_indicador e dim_serie vêm do catálogo (fonte única).
+- ano_esperado_serie vem de extract/conteudo.py (os anos que a coleta exige; D41/D42).
 - As linhas são montadas ANTES de abrir a transação (preparar_linhas).
 - Upsert idempotente (load.upsert); nada é apagado.
 - Atributos que mudam o sentido da fato (fator, unidade, indicador da série, tipo de medida)
@@ -31,9 +32,11 @@ from brasil_em_dados.load.upsert import (  # noqa: F401  (reexportados para quem
     upsert,
 )
 from brasil_em_dados.transform.dimensoes import (
+    COLUNAS_ANO_ESPERADO_SERIE,
     COLUNAS_DIM_INDICADOR,
     COLUNAS_DIM_MUNICIPIO,
     COLUNAS_DIM_SERIE,
+    linhas_ano_esperado_serie,
     linhas_dim_indicador,
     linhas_dim_municipio,
     linhas_dim_serie,
@@ -41,7 +44,8 @@ from brasil_em_dados.transform.dimensoes import (
 
 logger = logging.getLogger("brasil_em_dados.load.dimensoes")
 
-# Ordem de carga respeita as FKs: dim_serie depende de dim_indicador.
+# Ordem de carga respeita as FKs: dim_serie depende de dim_indicador, e ano_esperado_serie, de
+# dim_serie.
 DIM_INDICADOR = EspecTabela(
     "silver.dim_indicador", ("codigo_indicador",), COLUNAS_DIM_INDICADOR,
     imutaveis=("tipo_medida", "unidade_armazenada"),
@@ -52,6 +56,8 @@ DIM_SERIE = EspecTabela(
     imutaveis=("fator_conversao", "unidade_origem", "codigo_indicador"),
     orientacao_imutavel=("Se a série mudou de fato, crie um novo cod_serie no catálogo em "
                          "vez de alterar o existente."))
+ANO_ESPERADO_SERIE = EspecTabela("silver.ano_esperado_serie", COLUNAS_ANO_ESPERADO_SERIE,
+                                 COLUNAS_ANO_ESPERADO_SERIE)  # só chave: insere ou mantém
 DIM_MUNICIPIO = EspecTabela("silver.dim_municipio", ("cod_municipio",), COLUNAS_DIM_MUNICIPIO)
 
 
@@ -71,10 +77,11 @@ def ler_municipios_da_raw(pasta_raw: Path = PASTA_RAW) -> tuple[list[dict[str, A
 
 
 def preparar_linhas(municipios: list[dict[str, Any]]) -> list[tuple[EspecTabela, list[Linha]]]:
-    """Monta as linhas das três dimensões, na ordem de carga (lógica pura)."""
+    """Monta as linhas das dimensões e dos anos esperados, na ordem de carga (lógica pura)."""
     return [
         (DIM_INDICADOR, linhas_dim_indicador()),
         (DIM_SERIE, linhas_dim_serie()),
+        (ANO_ESPERADO_SERIE, linhas_ano_esperado_serie()),
         (DIM_MUNICIPIO, linhas_dim_municipio(municipios)),
     ]
 

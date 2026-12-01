@@ -1,15 +1,16 @@
--- Grade completa (D30): 295 municípios × anos publicados de cada indicador × indicador.
+-- Grade completa (D30): 295 municípios × anos esperados de cada indicador × indicador.
 
 CREATE VIEW gold.grade_indicador_municipio_ano AS
 WITH anos AS (
-    -- Anos publicados por indicador, com a série de origem. Uma série por (indicador, ano) é
-    -- garantida pelo teste de qualidade T3; a junção abaixo também usa cod_serie, então uma
-    -- segunda série num mesmo ano apareceria como chave repetida (testado), não como valor
-    -- trocado. Limitação: um ano que sumir inteiro da fato some da grade sem status sem_dado
-    -- (o teste de tamanho da grade pega isso; tabela de anos esperados: pendência D41/D42).
-    SELECT codigo_indicador, ano, cod_serie
-    FROM silver.fato_indicador_municipio
-    GROUP BY codigo_indicador, ano, cod_serie
+    -- Anos esperados de cada série (silver.ano_esperado_serie, D41/D42), com o indicador da
+    -- série. Um ano esperado sem nenhuma linha na fato aparece como sem_dado nos 295
+    -- municípios, em vez de sumir da grade. Uma série por (indicador, ano) é garantida pelo
+    -- teste de qualidade T3; a junção abaixo também usa cod_serie, então uma segunda série num
+    -- mesmo ano apareceria como chave repetida (testado), não como valor trocado. Uma linha da
+    -- fato fora dos anos esperados não entra na grade: o teste T19 (grade = fato) pega isso.
+    SELECT s.codigo_indicador, e.ano, e.cod_serie
+    FROM silver.ano_esperado_serie e
+    JOIN silver.dim_serie s ON s.cod_serie = e.cod_serie
 )
 SELECT m.cod_municipio,
        a.codigo_indicador,
@@ -50,10 +51,10 @@ LEFT JOIN silver.fato_indicador_municipio f
       AND f.cod_serie = a.cod_serie;
 
 COMMENT ON VIEW gold.grade_indicador_municipio_ano IS
-    'Um registro por município, indicador e ano publicado. status: com_valor, '
-    'municipio_nao_instalado (regra 10) ou sem_dado (não deveria ocorrer). Valores já na '
-    'unidade armazenada (regra 11). PIB é nominal; per capita é o publicado, não é renda. '
-    'Um ano ausente por inteiro da fato não aparece aqui (ver comentário no SQL).';
+    'Um registro por município, indicador e ano esperado (silver.ano_esperado_serie). status: '
+    'com_valor, municipio_nao_instalado (regra 10) ou sem_dado (não deveria ocorrer; inclui um '
+    'ano esperado ausente por inteiro da fato). Valores já na unidade armazenada (regra 11). '
+    'PIB é nominal; per capita é o publicado, não é renda.';
 COMMENT ON COLUMN gold.grade_indicador_municipio_ano.aviso IS
     'Preenchido nas linhas de pop_estimada 2012 dos municípios ainda não instalados: entram em '
     'dupla contagem com o município de origem (regra 13, causa NÃO CONFIRMADA).';

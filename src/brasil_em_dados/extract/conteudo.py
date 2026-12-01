@@ -79,6 +79,13 @@ TRACOS_PERMITIDOS_PESQUISAS = frozenset(
     (codigo[:6], ano) for codigo in CODIGOS_NOVOS for ano in range(2010, 2013))
 _AUSENTE = object()
 
+# Anos que cada série tem de trazer (D41/D42): carregados em silver.ano_esperado_serie, que
+# define os anos da grade da GOLD. Fonte única com a validação da coleta acima.
+ANOS_ESPERADOS: dict[str, frozenset[int]] = {
+    **{cod_serie: regra.anos for cod_serie, regra in REGRAS_SIDRA.items()},
+    COD_PESQUISAS: frozenset(ANOS_PESQUISAS),
+}
+
 
 def _exemplos(itens: list) -> list:
     return sorted(itens)[:MAX_EXEMPLOS]

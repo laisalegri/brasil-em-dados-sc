@@ -7,11 +7,13 @@ import pytest
 
 from brasil_em_dados.config import RAIZ_PROJETO
 from brasil_em_dados.extract import catalogo
+from brasil_em_dados.extract.conteudo import ANOS_ESPERADOS
 from brasil_em_dados.transform.dimensoes import (
     COLUNAS_DIM_MUNICIPIO,
     ErroTransformacao,
     codigo_municipio,
     linha_dim_municipio,
+    linhas_ano_esperado_serie,
     linhas_dim_indicador,
     linhas_dim_municipio,
     linhas_dim_serie,
@@ -155,3 +157,37 @@ def test_serie_sem_atributo_no_catalogo_falha():
                                       url_extrator="https://x", codigo_indicador="pop_censo")
     with pytest.raises(ErroTransformacao, match="Série x sem"):
         linhas_dim_serie([incompleta])
+
+
+# --- anos esperados (D41/D42) -------------------------------------------------------------------
+
+def test_anos_esperados_cobrem_as_series_do_catalogo_e_nada_mais():
+    assert set(ANOS_ESPERADOS) == {s.cod_serie for s in catalogo.series()}
+
+
+def test_anos_esperados_formam_a_grade_de_41_anos_por_municipio():
+    linhas = linhas_ano_esperado_serie()
+    por_serie = {}
+    for linha in linhas:
+        por_serie.setdefault(linha["cod_serie"], []).append(linha["ano"])
+    assert por_serie == {
+        "sidra_6579_v9324": list(range(2011, 2022)),
+        "sidra_1378_v93": [2010],
+        "sidra_4709_v93": [2022],
+        "sidra_5938_v37": list(range(2010, 2024)),
+        "pesquisas_38_i47001": list(range(2010, 2024)),
+    }
+    assert len(linhas) == 41  # 41 × 295 = 12.095 linhas da grade
+
+
+def test_um_unico_ano_esperado_por_indicador_e_ano():
+    # Duas séries do mesmo indicador no mesmo ano repetiriam a chave da grade.
+    indicador = {s.cod_serie: s.codigo_indicador for s in catalogo.series()}
+    pares = [(indicador[cod], ano) for cod, anos in ANOS_ESPERADOS.items() for ano in anos]
+    assert len(pares) == len(set(pares)) == 41
+
+
+def test_serie_sem_anos_esperados_falha():
+    serie = catalogo.series()[0]
+    with pytest.raises(ErroTransformacao, match=f"{serie.cod_serie} sem anos esperados"):
+        linhas_ano_esperado_serie([serie], anos_esperados={})

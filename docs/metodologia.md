@@ -189,7 +189,7 @@ Comando: `python -m brasil_em_dados.db.aplicar_gold`, como `bed_app`. Ele recria
 | View | Para que serve |
 |---|---|
 | `dim_municipio` | As duas hierarquias regionais e `ano_instalacao` (2013 para 4212650 e 4220000) |
-| `grade_indicador_municipio_ano` | Grade completa (12.095 linhas), com `status` (`com_valor`, `municipio_nao_instalado`, `sem_dado`) e `aviso` |
+| `grade_indicador_municipio_ano` | Grade completa (12.095 linhas): 295 municípios × anos esperados de `silver.ano_esperado_serie` (D41/D42; carregada pelo `load dimensoes` antes do `aplicar_gold`), com `status` (`com_valor`, `municipio_nao_instalado`, `sem_dado`) e `aviso` |
 | `painel_municipio_ano` | Uma linha por município e ano, com estimativa e Censo em colunas separadas |
 | `variacao_populacao_censo` | Censo 2010 × Censo 2022 |
 | `variacao_anual` | Variação de `pop_estimada` e `pib_corrente`, com `comparavel` e `motivo` |
@@ -231,7 +231,6 @@ Comando: `python -m brasil_em_dados.verificacao [--coleta] [--carga] [--gold]`.
 |---|---|
 | Execução do pipeline do zero com o agente de verificação, prints no README e publicação no GitHub | D39 |
 | Streamlit publicado (extensão) | D40 |
-| Tabela versionada de anos esperados por série (pendência registrada no D30) | D41/D42 |
 | Testes de classe ALERTA propostos no relatório de qualidade (seção 6.3) | não planejado |
 
 ## 12. Documentos de referência

@@ -132,3 +132,11 @@ def test_banco_devolve_chave_diferente_da_prevista_e_erro():
     conexao, _, ler = _conexao_falsa({}, gravar=lambda chave: chave[2] != 2021)
     with ler, pytest.raises(ErroCarga, match="divergente"):
         modulo.aplicar_upsert(conexao, FATO, [_fato(ano=2020), _fato(ano=2021)])
+
+
+def test_sql_de_tabela_so_de_chave_nao_atualiza_nada():
+    espec = EspecTabela("silver.ano_esperado_serie", ("cod_serie", "ano"), ("cod_serie", "ano"))
+    sql = sql_upsert(espec, 2)
+    assert "ON CONFLICT (cod_serie, ano) DO NOTHING" in sql
+    assert "DO UPDATE" not in sql and "SET" not in sql
+    assert sql.endswith("RETURNING cod_serie, ano, (xmax = 0) AS inserida")
