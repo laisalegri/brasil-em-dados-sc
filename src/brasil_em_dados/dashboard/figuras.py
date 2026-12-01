@@ -53,15 +53,43 @@ def ticks(minimo: float, maximo: float, formatar: Formatador, quantidade: int = 
     return valores, [formatar(v) for v in valores]
 
 
+FOLGA_ROTULO = 0.10      # fração do eixo depois da barra da ponta, para o rótulo de fora caber
+ALCANCE_TICK_FINAL = 0.15  # o eixo vai até o tick redondo seguinte se ele estiver a esta distância
+
+
+def faixa_de_barras(menor: float, maior: float, vals: Sequence[float]) -> list[float]:
+    """Faixa do eixo de valores das barras: do 0 (ou da menor negativa, com folga) até a maior.
+
+    Sem faixa fixa, o plotly corta o eixo no dado, e o 0 some (barras que começam longe dele).
+    No fim, fica a folga do rótulo; se o tick redondo seguinte estiver perto (ex.: 50% com a
+    maior barra em 46,1%), o eixo vai até ele, para o tick aparecer.
+    """
+    amplitude = max(maior, 0.0) - min(menor, 0.0)
+    if amplitude <= 0:
+        return [vals[0], vals[-1]]
+    inicio = 0.0 if menor >= 0 else menor - FOLGA_ROTULO * amplitude
+    fim = max(maior, 0.0) + FOLGA_ROTULO * amplitude
+    if 0 <= vals[-1] - maior <= ALCANCE_TICK_FINAL * amplitude:
+        fim = max(fim, vals[-1])
+    return [inicio, fim]
+
+
 def _eixo_valores(fig: go.Figure, eixo: str, valores: Sequence[float | None], titulo: str,
                   formatar: Formatador, incluir_zero: bool = True) -> None:
+    """Eixo de valores com ticks redondos (barras: faixa_de_barras; linhas: do 1º ao último tick)."""
     presentes = [v for v in valores if v is not None]
     if not presentes:
         return
     vals, textos = ticks(min(presentes), max(presentes), formatar, incluir_zero=incluir_zero)
+    if len(vals) < 2:
+        faixa = None
+    elif incluir_zero:
+        faixa = faixa_de_barras(min(presentes), max(presentes), vals)
+    else:
+        faixa = [vals[0], vals[-1]]
     atualizar = fig.update_xaxes if eixo == "x" else fig.update_yaxes
     atualizar(title_text=titulo, tickvals=vals, ticktext=textos, gridcolor=PALETA["grade"],
-              zerolinecolor=PALETA["neutra"], range=[vals[0], vals[-1]] if not incluir_zero and len(vals) > 1 else None)
+              zerolinecolor=PALETA["neutra"], range=faixa)
 
 
 # Distância (px) entre a base da área do gráfico e a nota de fonte: abaixo dos rótulos e do

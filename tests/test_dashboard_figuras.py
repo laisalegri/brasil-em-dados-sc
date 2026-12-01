@@ -227,3 +227,36 @@ def test_alinhar_topos_iguala_a_margem_sem_mudar_a_area():
     figuras.alinhar_topos(estimativa, censo)
     assert estimativa.layout.margin.t == censo.layout.margin.t
     assert (_area(estimativa), _area(censo)) == areas
+
+
+# -- faixa do eixo de valores (conferência do app publicado em 01/12/2026) ------------------------
+
+def _pct(v: float) -> str:
+    return f"{v:.1f}%"
+
+
+def test_barras_mostram_o_tick_redondo_seguinte_quando_esta_perto():
+    # VG3: a maior barra (46,1%) não corta o eixo; o tick de 50% aparece.
+    fig = figuras.barras_horizontais(["Pop", "PIB"], [40.58, 46.06], titulo="x", rotulo_eixo="y",
+                                     fonte=FONTE, formatar=_pct)
+    inicio, fim = fig.layout.xaxis.range
+    assert inicio == 0 and fim >= 50 and 50 in fig.layout.xaxis.tickvals
+
+
+def test_folga_para_o_rotulo_sem_eixo_vazio():
+    # ECO1: R$ 49,8 bi colado no tick de 50 bi; a folga do rótulo vem da faixa.
+    fig = figuras.barras_horizontais(["A", "B"], [49.8e9, 20e9], titulo="x", rotulo_eixo="y",
+                                     fonte=FONTE, formatar=str)
+    assert fig.layout.xaxis.range[1] == pytest.approx(49.8e9 * (1 + figuras.FOLGA_ROTULO))
+    # POP2: de −17% a +108%; o eixo não vai até −50% nem até +150% (tick redondo longe).
+    divergentes = figuras.barras_divergentes(["A", "B"], [-17.0, 108.3], titulo="x",
+                                             rotulo_eixo="y", fonte=FONTE, formatar=str)
+    inicio, fim = divergentes.layout.xaxis.range
+    assert -17.0 - 0.15 * 125.3 < inicio < -17.0 and 108.3 < fim < 125
+
+
+def test_halteres_comecam_no_zero():
+    # ECO2: participações entre 1,7% e 11,7%; o eixo começa no 0%, não no menor valor.
+    fig = figuras.halteres(["Joinville", "Palhoça"], [11.7, 1.7], [9.7, 2.2], nome_inicio="2010",
+                           nome_fim="2023", titulo="x", rotulo_eixo="y", fonte=FONTE, formatar=_pct)
+    assert fig.layout.xaxis.range[0] == 0 and 0 in fig.layout.xaxis.tickvals
