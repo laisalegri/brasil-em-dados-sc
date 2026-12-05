@@ -8,7 +8,7 @@ Criei este projeto para colocar em prática, de ponta a ponta, o que estou estud
 
 Os dados vêm das APIs públicas do IBGE (API de Localidades, API SIDRA e API de Pesquisas), coletados por um pipeline ETL próprio e organizados numa arquitetura medalhão (RAW → SILVER → GOLD) em Python e PostgreSQL. Os resultados aparecem em notebooks de análise exploratória e em dois dashboards, um em Streamlit e outro em Power BI, que mostram os mesmos números.
 
-O projeto foi um teste de desenvolvimento com IA. O plano previa 39 dias de trabalho de 3 horas para o MVP, de 11/11 a 26/12/2026; o MVP foi concluído em 30/11/2026, em 10 dias de trabalho: 74% menos dias de trabalho e 57% menos tempo de calendário. A duração de cada dia variou e as horas não foram medidas, por isso a comparação é em dias. No caminho, quatro cartões foram absorvidos por outros e o escopo foi ajustado (decisões em docs/decisoes.md). O resultado tem mais de 1.000 testes automatizados e todas as decisões documentadas.
+O projeto foi um teste de desenvolvimento com IA. O plano previa 39 dias de trabalho de 3 horas para o MVP, de 11/11 a 26/12/2026; o MVP foi concluído em 30/11/2026, em 10 dias de trabalho: 74% menos dias de trabalho e 57% menos tempo de calendário. A duração de cada dia variou e as horas não foram medidas, por isso a comparação é em dias. No caminho, quatro cartões foram absorvidos por outros e o escopo foi ajustado (decisões em docs/decisoes.md). O resultado tem mais de 1.300 testes automatizados e todas as decisões documentadas.
 
 **Pergunta central** ([docs/escopo_mvp.md](docs/escopo_mvp.md)): como os municípios de Santa Catarina se diferenciam em população e dimensão econômica, e como esses indicadores evoluíram entre 2010 e 2023?
 
